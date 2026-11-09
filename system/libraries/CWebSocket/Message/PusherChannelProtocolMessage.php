@@ -36,6 +36,17 @@ class CWebSocket_Message_PusherChannelProtocolMessage extends CWebSocket_Message
     }
 
     /**
+     * Client reply to a server-sent pusher:ping.
+     *
+     * @param \Ratchet\ConnectionInterface $connection
+     *
+     * @return void
+     */
+    protected function pong(ConnectionInterface $connection) {
+        $this->channelManager->connectionPonged($connection);
+    }
+
+    /**
      * Subscribe to channel.
      *
      * @param \Ratchet\ConnectionInterface $connection

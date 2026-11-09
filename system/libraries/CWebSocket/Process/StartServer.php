@@ -190,6 +190,12 @@ class CWebSocket_Process_StartServer {
             CWebSocket::channelManager()
                 ->removeObsoleteConnections();
         });
+        $this->loop->addPeriodicTimer(30, function () {
+            $result = CWebSocket_ConnectionSweeper::instance()->sweep();
+            if ($result['closed'] > 0) {
+                $this->writeLn('Closed ' . $result['closed'] . ' idle connection(s)');
+            }
+        });
     }
 
     /**
