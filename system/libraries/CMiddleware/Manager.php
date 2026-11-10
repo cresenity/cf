@@ -26,7 +26,9 @@ class CMiddleware_Manager {
      *
      * @var array
      */
-    protected $routeMiddleware = [];
+    protected $routeMiddleware = [
+        'throttle' => CHTTP_Middleware_ThrottleRequest::class,
+    ];
 
     /**
      * The priority-sorted list of middleware.
