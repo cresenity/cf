@@ -216,7 +216,7 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         $iTrend1 = $iTrend2 = $iTrend3 = 0.0;
         $tempReal = atan(1);
         $rad2Deg = 45.0 / $tempReal;
-        $lookbackTotal = 63 + (static::$unstablePeriod[CTrader_Enum_UnstablePeriodFunctionID::HtTrendline]);
+        $lookbackTotal = 63 + (static::$unstablePeriod[CTrader_Enum_UnstablePeriodFunctionID::HT_TREND_LINE]);
         if ($startIdx < $lookbackTotal) {
             $startIdx = $lookbackTotal;
         }
