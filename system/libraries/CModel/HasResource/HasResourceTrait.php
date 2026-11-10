@@ -32,8 +32,29 @@ trait CModel_HasResource_HasResourceTrait {
                 if (!$entity->forceDeleting) {
                     return;
                 }
+                if (CF::config('resource.force_delete_with_model', false)) {
+                    $entity->forceDeleteResources();
+
+                    return;
+                }
             }
             $entity->resource()->get()->each->delete();
+        });
+    }
+
+    /**
+     * Force delete every resource of this model, trashed ones included, so their files are removed too.
+     *
+     * @return void
+     */
+    public function forceDeleteResources() {
+        $query = $this->resource();
+        $softDelete = in_array(CModel_SoftDelete_SoftDeleteTrait::class, c::classUsesRecursive($query->getModel()));
+        if ($softDelete) {
+            $query->withTrashed();
+        }
+        $query->get()->each(function ($resource) use ($softDelete) {
+            $softDelete ? $resource->forceDelete() : $resource->delete();
         });
     }
 
