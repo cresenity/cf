@@ -8,6 +8,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function cron() {
+        $this->abortUnlessCli();
         CCron::run();
     }
 
@@ -15,10 +16,12 @@ class Controller_Cresenity extends CController {
      * @return void
      */
     public function dispatch() {
+        $this->abortUnlessCli();
         CQueue::run();
     }
 
     public function daemon() {
+        $this->abortUnlessCli();
         try {
             CDaemon::cliRunner();
         } catch (CDaemon_Exception_AlreadyRunningException $ex) {
@@ -27,6 +30,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function supervisor() {
+        $this->abortUnlessCli();
         try {
             CDaemon::cliSupervisorRunner();
         } catch (CDaemon_Exception_AlreadyRunningException $ex) {
@@ -35,6 +39,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function worker() {
+        $this->abortUnlessCli();
         try {
             CDaemon::cliWorkerRunner();
         } catch (CDaemon_Exception_AlreadyRunningException $ex) {
@@ -43,12 +48,22 @@ class Controller_Cresenity extends CController {
     }
 
     public function qc($className = null) {
+        $this->abortUnlessCli();
         if ($className == null) {
             CF::show404();
 
             return;
         }
         CQC::cliRunner($className);
+    }
+
+    /**
+     * @return void
+     */
+    protected function abortUnlessCli() {
+        if (!CF::isCli()) {
+            c::abort(404);
+        }
     }
 
     public function ajax() {
