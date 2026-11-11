@@ -210,6 +210,12 @@ class CEmail_Config {
                 $newConfig = $fallbackOptions;
                 $newConfig['from'] = carr::get($config, 'from', carr::get($config, 'smtp_from'));
                 $newConfig['from_name'] = carr::get($config, 'from_name', carr::get($config, 'smtp_from_name'));
+                if (c::blank($newConfig['from'])) {
+                    $newConfig['from'] = CF::config('email.from.address');
+                }
+                if (c::blank($newConfig['from_name'])) {
+                    $newConfig['from_name'] = CF::config('email.from.name');
+                }
 
                 return $newConfig;
             }

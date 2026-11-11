@@ -173,6 +173,29 @@ class LegacySenderTest extends TestCase {
         $this->assertSame('array', $config->toMailerConfig()['transport']);
     }
 
+    public function testMailMailerFallbackTakesFromAddressFromEmailConfig() {
+        $originalFrom = CF::config('email.from');
+        CConfig::repository()->set('app.smtp_from', null);
+        CConfig::repository()->set('app.smtp_from_name', null);
+        CConfig::repository()->set('email.from', ['address' => 'noreply@mail.test', 'name' => 'Mail Cfg']);
+
+        try {
+            $config = new CEmail_Config(['smtp_username' => 'u']);
+
+            $this->assertSame('noreply@mail.test', $config->getFrom());
+            $this->assertSame('Mail Cfg', $config->getFromName());
+        } finally {
+            CConfig::repository()->set('email.from', $originalFrom);
+        }
+    }
+
+    public function testMailMailerFallbackKeepsAppSmtpFrom() {
+        $config = new CEmail_Config(['smtp_username' => 'u']);
+
+        $this->assertSame('noreply@app.test', $config->getFrom());
+        $this->assertSame('Aplikasi', $config->getFromName());
+    }
+
     public function testFromResolutionOrderIsSharedBySenderAndConfig() {
         CConfig::repository()->set('app.email', ['from' => 'email@app.test', 'from_name' => 'Email Cfg']);
         $this->assertSame('a@x.test', CEmail_Config::resolveFrom(['from' => 'a@x.test', 'smtp_from' => 'b@x.test']));
