@@ -1071,6 +1071,12 @@ S2.define('select2/results',[
 
       var $next = $options.eq(nextIndex);
 
+      // Daftarnya bisa kosong (baru disaring habis), dan eq() tetap mengembalikan
+      // objek jQuery kosong yang offset()-nya undefined.
+      if ($next.length === 0) {
+        return;
+      }
+
       $next.trigger('mouseenter');
 
       var currentOffset = self.$results.offset().top;
