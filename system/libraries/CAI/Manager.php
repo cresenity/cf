@@ -44,6 +44,15 @@ class CAI_Manager {
     /**
      * @param array $options
      *
+     * @return CAI_Service_Anthropic
+     */
+    public function createAnthropic($options = []) {
+        return new CAI_Service_Anthropic($options);
+    }
+
+    /**
+     * @param array $options
+     *
      * @return CAI_Service_Gemini
      */
     public function createGemini($options = []) {

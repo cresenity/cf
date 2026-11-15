@@ -29,6 +29,15 @@ class CAI {
     }
 
     /**
+     * @param array $options api_key, base_url, timeout
+     *
+     * @return CAI_Service_Anthropic
+     */
+    public static function anthropic($options = []) {
+        return CAI_Manager::instance()->createAnthropic($options);
+    }
+
+    /**
      * @param array $options
      *
      * @return CAI_Service_Gemini
