@@ -95,7 +95,7 @@ class CVendor_Midtrans_ApiRequestor {
             CURLOPT_HTTPHEADER => [
                 'Content-Type: application/json',
                 'Accept: application/json',
-                'User-Agent: midtrans-php-v2.5.2',
+                'User-Agent: midtrans-php-v2.6.2',
                 'Authorization: Basic ' . base64_encode($server_key . ':')
             ],
             CURLOPT_RETURNTRANSFER => 1
