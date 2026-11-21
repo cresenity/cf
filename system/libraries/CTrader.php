@@ -40,6 +40,10 @@ class CTrader {
      */
     public static function slowstochrsi(array $real, int $rsiPeriod = 14, int $fastKPeriod = 5, int $slowK_Period = 3, int $slowK_MAType = CTrader_Enum_MovingAverageType::SMA, int $slowD_Period = 3, int $slowD_MAType = CTrader_Enum_MovingAverageType::SMA): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return array_fill_keys(['SlowK', 'SlowD'], []);
+        }
         $endIdx = count($real) - 1;
         $rsi = [];
         self::checkForError(self::getMomentumIndicators()::rsi(0, $endIdx, $real, $rsiPeriod, self::$outBegIdx, self::$outNBElement, $rsi));
@@ -50,8 +54,8 @@ class CTrader {
         self::checkForError(self::getMomentumIndicators()::stoch(0, $endIdx, $rsi, $rsi, $rsi, $fastKPeriod, $slowK_Period, $slowK_MAType, $slowD_Period, $slowD_MAType, self::$outBegIdx, self::$outNBElement, $outSlowK, $outSlowD));
 
         return [
-            'SlowK' => self::adjustIndexes($outSlowK, self::$outBegIdx),
-            'SlowD' => self::adjustIndexes($outSlowD, self::$outBegIdx),
+            'SlowK' => self::adjustIndexes($outSlowK, self::$outBegIdx + $skip),
+            'SlowD' => self::adjustIndexes($outSlowD, self::$outBegIdx + $skip),
         ];
     }
 
@@ -98,6 +102,39 @@ class CTrader {
         return self::$overlapStudies;
     }
 
+    /**
+     * Buang NaN di awal input seperti wrapper TA-Lib: mulai dari indeks pertama yang semua inputnya terisi.
+     *
+     * @param array $inputs referensi ke array input berindeks 0..n-1 dengan panjang sama
+     *
+     * @return null|int jumlah elemen yang dibuang, null bila tidak ada data tersisa
+     */
+    protected static function skipLeadingNan(array $inputs) {
+        $count = count($inputs[0]);
+        $skip = 0;
+        while ($skip < $count) {
+            foreach ($inputs as $input) {
+                if (is_float($input[$skip]) && is_nan($input[$skip])) {
+                    $skip++;
+
+                    continue 2;
+                }
+            }
+
+            break;
+        }
+        if ($skip >= $count) {
+            return null;
+        }
+        if ($skip > 0) {
+            foreach ($inputs as &$input) {
+                $input = \array_slice($input, $skip);
+            }
+        }
+
+        return $skip;
+    }
+
     protected static function adjustIndexes(array $outReal, int $offset): array {
         $newOutReal = [];
         $outReal = \array_values($outReal);
@@ -139,6 +176,10 @@ class CTrader {
      */
     public static function macd(array $real, int $fastPeriod = 12, int $slowPeriod = 26, int $signalPeriod = 9): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return array_fill_keys(['MACD', 'MACDSignal', 'MACDHist'], []);
+        }
         $endIdx = count($real) - 1;
         $outMACD = [];
         $outMACDSignal = [];
@@ -147,9 +188,9 @@ class CTrader {
 
         return
             [
-                'MACD' => self::adjustIndexes($outMACD, self::$outBegIdx),
-                'MACDSignal' => self::adjustIndexes($outMACDSignal, self::$outBegIdx),
-                'MACDHist' => self::adjustIndexes($outMACDHist, self::$outBegIdx),
+                'MACD' => self::adjustIndexes($outMACD, self::$outBegIdx + $skip),
+                'MACDSignal' => self::adjustIndexes($outMACDSignal, self::$outBegIdx + $skip),
+                'MACDHist' => self::adjustIndexes($outMACDHist, self::$outBegIdx + $skip),
             ];
     }
 
@@ -160,10 +201,14 @@ class CTrader {
      */
     public static function sma(array $real, int $timePeriod = 30): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return [];
+        }
         $outReal = [];
         self::checkForError(self::getOverlapStudies()::sma(0, count($real) - 1, $real, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -173,10 +218,14 @@ class CTrader {
      */
     public static function ema(array $real, int $timePeriod = 30): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return [];
+        }
         $outReal = [];
         self::checkForError(self::getOverlapStudies()::ema(0, count($real) - 1, $real, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -186,10 +235,14 @@ class CTrader {
      */
     public static function wma(array $real, int $timePeriod = 30): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return [];
+        }
         $outReal = [];
         self::checkForError(self::getOverlapStudies()::wma(0, count($real) - 1, $real, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -199,10 +252,14 @@ class CTrader {
      */
     public static function rsi(array $real, int $timePeriod = 14): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return [];
+        }
         $outReal = [];
         self::checkForError(self::getMomentumIndicators()::rsi(0, count($real) - 1, $real, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -216,6 +273,10 @@ class CTrader {
      */
     public static function bbands(array $real, int $timePeriod = 5, float $deviationsUp = 2.0, float $deviationsDown = 2.0, int $maType = 0): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return array_fill_keys(['UpperBand', 'MiddleBand', 'LowerBand'], []);
+        }
         $outRealUpperBand = [];
         $outRealMiddleBand = [];
         $outRealLowerBand = [];
@@ -235,9 +296,9 @@ class CTrader {
         ));
 
         return [
-            'UpperBand' => self::adjustIndexes($outRealUpperBand, self::$outBegIdx),
-            'MiddleBand' => self::adjustIndexes($outRealMiddleBand, self::$outBegIdx),
-            'LowerBand' => self::adjustIndexes($outRealLowerBand, self::$outBegIdx),
+            'UpperBand' => self::adjustIndexes($outRealUpperBand, self::$outBegIdx + $skip),
+            'MiddleBand' => self::adjustIndexes($outRealMiddleBand, self::$outBegIdx + $skip),
+            'LowerBand' => self::adjustIndexes($outRealLowerBand, self::$outBegIdx + $skip),
         ];
     }
 
@@ -248,10 +309,14 @@ class CTrader {
      */
     public static function mom(array $real, int $timePeriod = 10): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return [];
+        }
         $outReal = [];
         self::checkForError(self::getMomentumIndicators()::mom(0, count($real) - 1, $real, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -261,10 +326,15 @@ class CTrader {
      */
     public static function adx(array $high, array $low, array $close, int $timePeriod = 14): array {
         $endIdx = self::verifyArrayCounts([&$high, &$low, &$close]);
+        $skip = self::skipLeadingNan([&$high, &$low, &$close]);
+        if ($skip === null) {
+            return [];
+        }
+        $endIdx = count($high) - 1;
         $outReal = [];
         self::checkForError(self::getMomentumIndicators()::adx(0, $endIdx, $high, $low, $close, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -274,10 +344,15 @@ class CTrader {
      */
     public static function cci(array $high, array $low, array $close, int $timePeriod = 14): array {
         $endIdx = self::verifyArrayCounts([&$high, &$low, &$close]);
+        $skip = self::skipLeadingNan([&$high, &$low, &$close]);
+        if ($skip === null) {
+            return [];
+        }
+        $endIdx = count($high) - 1;
         $outReal = [];
         self::checkForError(self::getMomentumIndicators()::cci(0, $endIdx, $high, $low, $close, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -287,10 +362,15 @@ class CTrader {
      */
     public static function willR(array $high, array $low, array $close, int $timePeriod = 14): array {
         $endIdx = self::verifyArrayCounts([&$high, &$low, &$close]);
+        $skip = self::skipLeadingNan([&$high, &$low, &$close]);
+        if ($skip === null) {
+            return [];
+        }
+        $endIdx = count($high) - 1;
         $outReal = [];
         self::checkForError(self::getMomentumIndicators()::willR(0, $endIdx, $high, $low, $close, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 
     /**
@@ -306,13 +386,18 @@ class CTrader {
      */
     public static function aroon(array $high, array $low, int $timePeriod = 14): array {
         $endIdx = self::verifyArrayCounts([&$high, &$low]);
+        $skip = self::skipLeadingNan([&$high, &$low]);
+        if ($skip === null) {
+            return array_fill_keys(['AroonDown', 'AroonUp'], []);
+        }
+        $endIdx = count($high) - 1;
         $outAroonDown = [];
         $outAroonUp = [];
         self::checkForError(self::getMomentumIndicators()::aroon(0, $endIdx, $high, $low, $timePeriod, self::$outBegIdx, self::$outNBElement, $outAroonDown, $outAroonUp));
 
         return [
-            'AroonDown' => self::adjustIndexes($outAroonDown, self::$outBegIdx),
-            'AroonUp' => self::adjustIndexes($outAroonUp, self::$outBegIdx),
+            'AroonDown' => self::adjustIndexes($outAroonDown, self::$outBegIdx + $skip),
+            'AroonUp' => self::adjustIndexes($outAroonUp, self::$outBegIdx + $skip),
         ];
     }
 
@@ -325,6 +410,11 @@ class CTrader {
      */
     public static function stoch(array $high, array $low, array $close, int $fastKPeriod = 5, int $slowKPeriod = 3, int $slowDPeriod = 3): array {
         $endIdx = self::verifyArrayCounts([&$high, &$low, &$close]);
+        $skip = self::skipLeadingNan([&$high, &$low, &$close]);
+        if ($skip === null) {
+            return array_fill_keys(['SlowK', 'SlowD'], []);
+        }
+        $endIdx = count($high) - 1;
         $outSlowK = [];
         $outSlowD = [];
         self::checkForError(self::getMomentumIndicators()::stoch(
@@ -345,8 +435,8 @@ class CTrader {
         ));
 
         return [
-            'SlowK' => self::adjustIndexes($outSlowK, self::$outBegIdx),
-            'SlowD' => self::adjustIndexes($outSlowD, self::$outBegIdx),
+            'SlowK' => self::adjustIndexes($outSlowK, self::$outBegIdx + $skip),
+            'SlowD' => self::adjustIndexes($outSlowD, self::$outBegIdx + $skip),
         ];
     }
 
@@ -357,9 +447,13 @@ class CTrader {
      */
     public static function roc(array $real, int $timePeriod = 10): array {
         $real = \array_values($real);
+        $skip = self::skipLeadingNan([&$real]);
+        if ($skip === null) {
+            return [];
+        }
         $outReal = [];
         self::checkForError(self::getMomentumIndicators()::roc(0, count($real) - 1, $real, $timePeriod, self::$outBegIdx, self::$outNBElement, $outReal));
 
-        return self::adjustIndexes($outReal, self::$outBegIdx);
+        return self::adjustIndexes($outReal, self::$outBegIdx + $skip);
     }
 }
