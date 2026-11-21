@@ -1903,15 +1903,30 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
             $periodSum += $tempReal * $i;
             $i++;
         }
+        //jumlah berjalan dibangun ulang berkala supaya galat pembulatan tidak menumpuk
+        $barsSinceReseed = 8 * $optInTimePeriod;
         $trailingValue = 0.0;
         while ($inIdx <= $endIdx) {
-            $tempReal = $inReal[$inIdx++];
+            $tempReal = $inReal[$inIdx];
             $periodSub += $tempReal;
             $periodSub -= $trailingValue;
             $periodSum += $tempReal * $optInTimePeriod;
+            $barsSinceReseed--;
+            if ($barsSinceReseed <= 0) {
+                $barsSinceReseed = 8 * $optInTimePeriod;
+                $periodSub = 0.0;
+                $periodSum = 0.0;
+                $weight = 1;
+                for ($j = $inIdx - $optInTimePeriod + 1; $j <= $inIdx; $j++) {
+                    $periodSub += $inReal[$j];
+                    $periodSum += $inReal[$j] * $weight;
+                    $weight++;
+                }
+            }
             $trailingValue = $inReal[$trailingIdx++];
             $outReal[$outIdx++] = $periodSum / $divider;
             $periodSum -= $periodSub;
+            $inIdx++;
         }
         $outNBElement = $outIdx;
         $outBegIdx = $startIdx;
