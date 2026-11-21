@@ -75,6 +75,29 @@ class TraderFacadeInputTest extends TestCase {
         $this->assertEqualsWithDelta(45.596139, $adx[32], 1e-6);
     }
 
+    public function testSlowStochRsiKeepsTheOriginalIndexes() {
+        $real = [];
+        for ($i = 0; $i < 400; $i++) {
+            $real[] = 100 + sin($i / 5) * 3 + sin($i * 1.7) * 2 + $i * 0.05;
+        }
+
+        $result = CTrader::slowstochrsi($real, 14, 5, 3, CTrader_Enum_MovingAverageType::SMA, 3, CTrader_Enum_MovingAverageType::SMA);
+
+        //TA-Lib 0.8.3 STOCH(RSI(x, 14), 5, 3, SMA, 3, SMA): begIdx 22 (dulu kunci mulai 8)
+        $this->assertSame(22, array_key_first($result['SlowK']));
+        $this->assertCount(378, $result['SlowK']);
+        $this->assertEqualsWithDelta(23.422635957637656, $result['SlowK'][22], 1e-9);
+        $this->assertEqualsWithDelta(30.45720555002154, $result['SlowD'][22], 1e-9);
+        $this->assertEqualsWithDelta(56.47217820160146, $result['SlowK'][100], 1e-9);
+        $this->assertEqualsWithDelta(32.747844004751414, $result['SlowD'][399], 1e-9);
+    }
+
+    public function testSlowStochRsiShorterThanItsLookbackIsEmpty() {
+        foreach ([1, 8, 15, 22] as $count) {
+            $this->assertSame(['SlowK' => [], 'SlowD' => []], CTrader::slowstochrsi(array_fill(0, $count, 1.5)), 'n=' . $count);
+        }
+    }
+
     public function testUnevenInputsStillThrow() {
         $this->expectException(CTrader_Exception::class);
         CTrader::adx([1.0, 2.0], [1.0], [1.0, 2.0], 14);

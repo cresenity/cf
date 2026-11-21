@@ -48,6 +48,10 @@ class CTrader {
         $rsi = [];
         self::checkForError(self::getMomentumIndicators()::rsi(0, $endIdx, $real, $rsiPeriod, self::$outBegIdx, self::$outNBElement, $rsi));
         $rsi = array_values($rsi);
+        if (!$rsi) {
+            return array_fill_keys(['SlowK', 'SlowD'], []);
+        }
+        $skip += self::$outBegIdx;
         $endIdx = self::verifyArrayCounts([&$rsi]);
         $outSlowK = [];
         $outSlowD = [];
