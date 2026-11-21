@@ -94,11 +94,11 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
 
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
-            if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+            if ($prevTR > 0.0) {
                 $minusDI = (100.0 * ($prevMinusDM / $prevTR));
                 $plusDI = (100.0 * ($prevPlusDM / $prevTR));
                 $tempReal = $minusDI + $plusDI;
-                if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                     $sumDX += (100.0 * (abs($minusDI - $plusDI) / $tempReal));
                 }
             }
@@ -133,11 +133,11 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
 
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
-            if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+            if ($prevTR > 0.0) {
                 $minusDI = (100.0 * ($prevMinusDM / $prevTR));
                 $plusDI = (100.0 * ($prevPlusDM / $prevTR));
                 $tempReal = $minusDI + $plusDI;
-                if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                     $tempReal = (100.0 * (abs($minusDI - $plusDI) / $tempReal));
                     $prevADX = ((($prevADX * ($optInTimePeriod - 1)) + $tempReal) / $optInTimePeriod);
                 }
@@ -171,11 +171,11 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             }
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
-            if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+            if ($prevTR > 0.0) {
                 $minusDI = (100.0 * ($prevMinusDM / $prevTR));
                 $plusDI = (100.0 * ($prevPlusDM / $prevTR));
                 $tempReal = $minusDI + $plusDI;
-                if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                     $tempReal = (100.0 * (abs($minusDI - $plusDI) / $tempReal));
                     $prevADX = ((($prevADX * ($optInTimePeriod - 1)) + $tempReal) / $optInTimePeriod);
                 }
@@ -421,7 +421,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
         $outIdx = 0;
         for ($i = $startIdx; $i <= $endIdx; $i++) {
             $tempReal = $inHigh[$i] - $inLow[$i];
-            if (($tempReal < 0.00000001)) {
+            if ($tempReal <= 0.0) {
                 $outReal[$outIdx++] = 0.0;
             } else {
                 $outReal[$outIdx++] = ($inClose[$i] - $inOpen[$i]) / $tempReal;
@@ -561,7 +561,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $tempValue2 = $prevGain / $optInTimePeriod;
             $tempValue3 = $tempValue2 - $tempValue1;
             $tempValue4 = $tempValue1 + $tempValue2;
-            if (!(((-0.00000001) < $tempValue4) && ($tempValue4 < 0.00000001))) {
+            if ($tempValue4 > 0.0) {
                 $outReal[$outIdx++] = 100 * ($tempValue3 / $tempValue4);
             } else {
                 $outReal[$outIdx++] = 0.0;
@@ -592,7 +592,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
         $prevGain /= $optInTimePeriod;
         if ($today > $startIdx) {
             $tempValue1 = $prevGain + $prevLoss;
-            if (!(((-0.00000001) < $tempValue1) && ($tempValue1 < 0.00000001))) {
+            if ($tempValue1 > 0.0) {
                 $outReal[$outIdx++] = 100.0 * (($prevGain - $prevLoss) / $tempValue1);
             } else {
                 $outReal[$outIdx++] = 0.0;
@@ -628,7 +628,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $prevLoss /= $optInTimePeriod;
             $prevGain /= $optInTimePeriod;
             $tempValue1 = $prevGain + $prevLoss;
-            if (!(((-0.00000001) < $tempValue1) && ($tempValue1 < 0.00000001))) {
+            if ($tempValue1 > 0.0) {
                 $outReal[$outIdx++] = 100.0 * (($prevGain - $prevLoss) / $tempValue1);
             } else {
                 $outReal[$outIdx++] = 0.0;
@@ -728,11 +728,11 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
         }
-        if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+        if ($prevTR > 0.0) {
             $minusDI = (100.0 * ($prevMinusDM / $prevTR));
             $plusDI = (100.0 * ($prevPlusDM / $prevTR));
             $tempReal = $minusDI + $plusDI;
-            if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+            if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                 $outReal[0] = (100.0 * (abs($minusDI - $plusDI) / $tempReal));
             } else {
                 $outReal[0] = 0.0;
@@ -767,11 +767,11 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             }
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
-            if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+            if ($prevTR > 0.0) {
                 $minusDI = (100.0 * ($prevMinusDM / $prevTR));
                 $plusDI = (100.0 * ($prevPlusDM / $prevTR));
                 $tempReal = $minusDI + $plusDI;
-                if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                     $outReal[$outIdx] = (100.0 * (abs($minusDI - $plusDI) / $tempReal));
                 } else {
                     $outReal[$outIdx] = $outReal[$outIdx - 1];
@@ -1004,10 +1004,14 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
         $prevValue = ($inHigh[$today] + $inLow[$today] + $inClose[$today]) / 3.0;
         $posSumMF = 0.0;
         $negSumMF = 0.0;
+        $nullRun = 0;
         $today++;
         for ($i = $optInTimePeriod; $i > 0; $i--) {
             $tempValue1 = ($inHigh[$today] + $inLow[$today] + $inClose[$today]) / 3.0;
             $tempValue2 = $tempValue1 - $prevValue;
+            if (abs($tempValue2) <= 0.00000000000001 * (abs($tempValue1) + abs($prevValue))) {
+                $tempValue2 = 0.0;
+            }
             $prevValue = $tempValue1;
             $tempValue1 *= $inVolume[$today++];
             if ($tempValue2 < 0) {
@@ -1022,6 +1026,12 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
                 ($money_flow[$money_flow_Idx])->positive = 0.0;
                 ($money_flow[$money_flow_Idx])->negative = 0.0;
             }
+            $nullRun = ($tempValue2 == 0.0 || $tempValue1 == 0.0) ? $nullRun + 1 : 0;
+            if ($nullRun >= $optInTimePeriod) {
+                $nullRun = $optInTimePeriod;
+                $posSumMF = 0.0;
+                $negSumMF = 0.0;
+            }
 
             $money_flow_Idx++;
             if ($money_flow_Idx > $maxIdx_money_flow) {
@@ -1030,10 +1040,10 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
         }
         if ($today > $startIdx) {
             $tempValue1 = $posSumMF + $negSumMF;
-            if ($tempValue1 < 1.0) {
+            if ($tempValue1 <= 0.0) {
                 $outReal[$outIdx++] = 0.0;
             } else {
-                $outReal[$outIdx++] = 100.0 * ($posSumMF / $tempValue1);
+                $outReal[$outIdx++] = 100.0 * (min(max($posSumMF, 0.0), $tempValue1) / $tempValue1);
             }
         } else {
             while ($today < $startIdx) {
@@ -1041,6 +1051,9 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
                 $negSumMF -= ($money_flow[$money_flow_Idx])->negative;
                 $tempValue1 = ($inHigh[$today] + $inLow[$today] + $inClose[$today]) / 3.0;
                 $tempValue2 = $tempValue1 - $prevValue;
+                if (abs($tempValue2) <= 0.00000000000001 * (abs($tempValue1) + abs($prevValue))) {
+                    $tempValue2 = 0.0;
+                }
                 $prevValue = $tempValue1;
                 $tempValue1 *= $inVolume[$today++];
                 if ($tempValue2 < 0) {
@@ -1055,6 +1068,12 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
                     ($money_flow[$money_flow_Idx])->positive = 0.0;
                     ($money_flow[$money_flow_Idx])->negative = 0.0;
                 }
+                $nullRun = ($tempValue2 == 0.0 || $tempValue1 == 0.0) ? $nullRun + 1 : 0;
+                if ($nullRun >= $optInTimePeriod) {
+                    $nullRun = $optInTimePeriod;
+                    $posSumMF = 0.0;
+                    $negSumMF = 0.0;
+                }
 
                 $money_flow_Idx++;
                 if ($money_flow_Idx > $maxIdx_money_flow) {
@@ -1067,6 +1086,9 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $negSumMF -= ($money_flow[$money_flow_Idx])->negative;
             $tempValue1 = ($inHigh[$today] + $inLow[$today] + $inClose[$today]) / 3.0;
             $tempValue2 = $tempValue1 - $prevValue;
+            if (abs($tempValue2) <= 0.00000000000001 * (abs($tempValue1) + abs($prevValue))) {
+                $tempValue2 = 0.0;
+            }
             $prevValue = $tempValue1;
             $tempValue1 *= $inVolume[$today++];
             if ($tempValue2 < 0) {
@@ -1081,11 +1103,17 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
                 ($money_flow[$money_flow_Idx])->positive = 0.0;
                 ($money_flow[$money_flow_Idx])->negative = 0.0;
             }
+            $nullRun = ($tempValue2 == 0.0 || $tempValue1 == 0.0) ? $nullRun + 1 : 0;
+            if ($nullRun >= $optInTimePeriod) {
+                $nullRun = $optInTimePeriod;
+                $posSumMF = 0.0;
+                $negSumMF = 0.0;
+            }
             $tempValue1 = $posSumMF + $negSumMF;
-            if ($tempValue1 < 1.0) {
+            if ($tempValue1 <= 0.0) {
                 $outReal[$outIdx++] = 0.0;
             } else {
-                $outReal[$outIdx++] = 100.0 * ($posSumMF / $tempValue1);
+                $outReal[$outIdx++] = 100.0 * (min(max($posSumMF, 0.0), $tempValue1) / $tempValue1);
             }
 
             $money_flow_Idx++;
@@ -1148,7 +1176,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
                         $tempReal = $tempReal2;
                     }
 
-                    if ((((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                    if ($tempReal <= 0.0) {
                         $outReal[$outIdx++] = (double) 0.0;
                     } else {
                         $outReal[$outIdx++] = $diffM / $tempReal;
@@ -1223,7 +1251,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
         }
-        if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+        if ($prevTR > 0.0) {
             $outReal[0] = (100.0 * ($prevMinusDM / $prevTR));
         } else {
             $outReal[0] = 0.0;
@@ -1255,7 +1283,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
 
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
-            if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+            if ($prevTR > 0.0) {
                 $outReal[$outIdx++] = (100.0 * ($prevMinusDM / $prevTR));
             } else {
                 $outReal[$outIdx++] = 0.0;
@@ -1447,7 +1475,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
                         $tempReal = $tempReal2;
                     }
 
-                    if ((((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                    if ($tempReal <= 0.0) {
                         $outReal[$outIdx++] = (double) 0.0;
                     } else {
                         $outReal[$outIdx++] = $diffP / $tempReal;
@@ -1519,7 +1547,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
         }
-        if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+        if ($prevTR > 0.0) {
             $outReal[0] = (100.0 * ($prevPlusDM / $prevTR));
         } else {
             $outReal[0] = 0.0;
@@ -1549,7 +1577,7 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             }
             $prevTR = $prevTR - ($prevTR / $optInTimePeriod) + $tempReal;
             $prevClose = $inClose[$today];
-            if (!(((-0.00000001) < $prevTR) && ($prevTR < 0.00000001))) {
+            if ($prevTR > 0.0) {
                 $outReal[$outIdx++] = (100.0 * ($prevPlusDM / $prevTR));
             } else {
                 $outReal[$outIdx++] = 0.0;
@@ -2084,13 +2112,13 @@ class CTrader_Module_MomentumIndicators extends CTrader_ModuleAbstract {
             $b2Total += $trueRange;
             $b3Total += $trueRange;
             $output = 0.0;
-            if (!(((-0.00000001) < $b1Total) && ($b1Total < 0.00000001))) {
+            if ($b1Total > 0.0) {
                 $output += 4.0 * ($a1Total / $b1Total);
             }
-            if (!(((-0.00000001) < $b2Total) && ($b2Total < 0.00000001))) {
+            if ($b2Total > 0.0) {
                 $output += 2.0 * ($a2Total / $b2Total);
             }
-            if (!(((-0.00000001) < $b3Total) && ($b3Total < 0.00000001))) {
+            if ($b3Total > 0.0) {
                 $output += $a3Total / $b3Total;
             }
 

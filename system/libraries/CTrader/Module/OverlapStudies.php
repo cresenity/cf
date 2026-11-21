@@ -527,7 +527,7 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         $tempReal2 = $inReal[$trailingIdx++];
         $periodROC = $tempReal - $tempReal2;
         $trailingValue = $tempReal2;
-        if (($sumROC1 <= $periodROC) || (((-0.00000001) < $sumROC1) && ($sumROC1 < 0.00000001))) {
+        if (($sumROC1 <= 0.0) || ($sumROC1 <= $periodROC)) {
             $tempReal = 1.0;
         } else {
             $tempReal = abs($periodROC / $sumROC1);
@@ -542,7 +542,7 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
             $sumROC1 -= abs($trailingValue - $tempReal2);
             $sumROC1 += abs($tempReal - $inReal[$today - 1]);
             $trailingValue = $tempReal2;
-            if (($sumROC1 <= $periodROC) || (((-0.00000001) < $sumROC1) && ($sumROC1 < 0.00000001))) {
+            if (($sumROC1 <= 0.0) || ($sumROC1 <= $periodROC)) {
                 $tempReal = 1.0;
             } else {
                 $tempReal = abs($periodROC / $sumROC1);
@@ -561,7 +561,7 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
             $sumROC1 -= abs($trailingValue - $tempReal2);
             $sumROC1 += abs($tempReal - $inReal[$today - 1]);
             $trailingValue = $tempReal2;
-            if (($sumROC1 <= $periodROC) || (((-0.00000001) < $sumROC1) && ($sumROC1 < 0.00000001))) {
+            if (($sumROC1 <= 0.0) || ($sumROC1 <= $periodROC)) {
                 $tempReal = 1.0;
             } else {
                 $tempReal = abs($periodROC / $sumROC1);

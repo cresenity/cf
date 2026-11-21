@@ -93,7 +93,7 @@ class CTrader_ModuleAbstract {
                 if ($doPercentageOutput != 0) {
                     for ($i = 0, $j = $tempInteger; $i < $outNbElement1; $i++, $j++) {
                         $tempReal = $outReal[$i];
-                        if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                        if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                             $outReal[$i] = (($tempBuffer[$j] - $tempReal) / $tempReal) * 100.0;
                         } else {
                             $outReal[$i] = 0.0;
@@ -336,14 +336,14 @@ class CTrader_ModuleAbstract {
             $tempReal = $inReal[$endSum];
             $tempReal *= $tempReal;
             $periodTotal2 += $tempReal;
-            $meanValue2 = $periodTotal2 / $timePeriod;
+            $meanSquare = $periodTotal2 / $timePeriod;
             $tempReal = $inReal[$startSum];
             $tempReal *= $tempReal;
             $periodTotal2 -= $tempReal;
             $tempReal = $inMovAvg[$outIdx];
             $tempReal *= $tempReal;
-            $meanValue2 -= $tempReal;
-            if (!($meanValue2 < 0.00000001)) {
+            $meanValue2 = $meanSquare - $tempReal;
+            if ($meanValue2 > 0.00000000000001 * $meanSquare) {
                 $output[$outIdx] = sqrt($meanValue2);
             } else {
                 $output[$outIdx] = (double) 0.0;
