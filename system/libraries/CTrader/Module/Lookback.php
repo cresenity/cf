@@ -483,7 +483,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
     public static function demaLookback(int $optInTimePeriod): int {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
         }
 
@@ -511,7 +511,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
         } else {
-            if (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+            if (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
                 return -1;
             }
         }
@@ -554,8 +554,12 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
     public static function kamaLookback(int $optInTimePeriod): int {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
+        }
+
+        if ($optInTimePeriod == 1) {
+            return (int) static::$unstablePeriod[CTrader_Enum_UnstablePeriodFunctionID::KAMA];
         }
 
         return $optInTimePeriod + (static::$unstablePeriod[CTrader_Enum_UnstablePeriodFunctionID::KAMA]);
@@ -1072,7 +1076,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
     public static function smaLookback(int $optInTimePeriod): int {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
         }
 
@@ -1179,7 +1183,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
     public static function t3Lookback(int $optInTimePeriod, float $optInVFactor): int {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 5;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
         }
         if ($optInVFactor == (-4e+37)) {
@@ -1203,7 +1207,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
         //int $retValue;
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
         }
         $retValue = self::emaLookback($optInTimePeriod);
@@ -1218,7 +1222,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
     public static function trimaLookback(int $optInTimePeriod): int {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
         }
 
@@ -1305,7 +1309,7 @@ class CTrader_Module_Lookback extends CTrader_ModuleAbstract {
     public static function wmaLookback(int $optInTimePeriod): int {
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return -1;
         }
 

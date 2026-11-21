@@ -208,6 +208,38 @@ class CTrader_ModuleAbstract {
         return CTrader_ReturnCode::SUCCESS;
     }
 
+    /**
+     * Salin input mulai dari lookback-nya: perilaku TA-Lib 0.8.3 untuk moving average berperiode 1.
+     *
+     * @param int   $startIdx
+     * @param int   $endIdx
+     * @param array $inReal
+     * @param int   $lookbackTotal
+     * @param int   $outBegIdx
+     * @param int   $outNBElement
+     * @param array $outReal
+     *
+     * @return int
+     */
+    protected static function copyInput(int $startIdx, int $endIdx, array $inReal, int $lookbackTotal, int &$outBegIdx, int &$outNBElement, array &$outReal): int {
+        if ($startIdx < $lookbackTotal) {
+            $startIdx = $lookbackTotal;
+        }
+        $outBegIdx = 0;
+        $outNBElement = 0;
+        if ($startIdx > $endIdx) {
+            return CTrader_ReturnCode::SUCCESS;
+        }
+        $outReal = [];
+        for ($i = $startIdx; $i <= $endIdx; $i++) {
+            $outReal[] = $inReal[$i];
+        }
+        $outBegIdx = $startIdx;
+        $outNBElement = count($outReal);
+
+        return CTrader_ReturnCode::SUCCESS;
+    }
+
     //@codingStandardsIgnoreStart
     protected static function TA_INT_EMA(int $startIdx, int $endIdx, $inReal, int $optInTimePeriod, float $optInK_1, int &$outBegIdx, int &$outNBElement, array &$outReal): int {
         //@codingStandardsIgnoreEnd

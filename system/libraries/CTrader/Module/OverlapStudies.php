@@ -113,8 +113,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         $secondEMANbElement = 0;
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::demaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
         $outNBElement = 0;
         $outBegIdx = 0;
@@ -178,8 +181,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         }
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::emaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
 
         return static::TA_INT_EMA(
@@ -489,8 +495,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         $constDiff = 2.0 / (2.0 + 1.0) - $constMax;
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::kamaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
         $outBegIdx = 0;
         $outNBElement = 0;
@@ -1539,8 +1548,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         }
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::smaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
 
         return static::TA_INT_SMA(
@@ -1560,13 +1572,16 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         }
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 5;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
         }
         if ($optInVFactor == (-4e+37)) {
             $optInVFactor = 7.000000e-1;
         } elseif (($optInVFactor < 0.000000e+0) || ($optInVFactor > 1.000000e+0)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::t3Lookback(1, $optInVFactor), $outBegIdx, $outNBElement, $outReal);
         }
         $lookbackTotal = 6 * ($optInTimePeriod - 1) + (static::$unstablePeriod[CTrader_Enum_UnstablePeriodFunctionID::T3]);
         if ($startIdx <= $lookbackTotal) {
@@ -1668,8 +1683,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         $thirdEMANbElement = 0;
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::temaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
         $outNBElement = 0;
         $outBegIdx = 0;
@@ -1743,8 +1761,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         }
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::trimaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
         $lookbackTotal = ($optInTimePeriod - 1);
         if ($startIdx < $lookbackTotal) {
@@ -1846,8 +1867,11 @@ class CTrader_Module_OverlapStudies extends CTrader_ModuleAbstract {
         }
         if ((int) $optInTimePeriod == (PHP_INT_MIN)) {
             $optInTimePeriod = 30;
-        } elseif (((int) $optInTimePeriod < 2) || ((int) $optInTimePeriod > 100000)) {
+        } elseif (((int) $optInTimePeriod < 1) || ((int) $optInTimePeriod > 100000)) {
             return CTrader_ReturnCode::BAD_PARAM;
+        }
+        if ($optInTimePeriod == 1) {
+            return static::copyInput($startIdx, $endIdx, $inReal, CTrader_Module_Lookback::wmaLookback(1), $outBegIdx, $outNBElement, $outReal);
         }
         $lookbackTotal = $optInTimePeriod - 1;
         if ($startIdx < $lookbackTotal) {
