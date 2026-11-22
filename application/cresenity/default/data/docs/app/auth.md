@@ -172,18 +172,50 @@ CApp_Auth::updateUserPasswordsUsing(function ($user, array $input) {
 
 ### Auth Features
 
-Configure which authentication features are available in `config/app.php`:
+`app.auth.features` in `config/app.php` is a **list** of feature names, built from `CApp_Auth_Features`:
 
 ```php
 <?php
 return [
     'auth' => [
         'features' => [
-            'login' => true,
-            'registration' => true,
-            'resetPasswords' => true,
-            'emailVerification' => false,
+            CApp_Auth_Features::resetPasswords(),
+            CApp_Auth_Features::updatePasswords(),
+            CApp_Auth_Features::twoFactorAuthentication(['confirm' => true]),
         ],
     ],
 ];
 ```
+
+Most entries are only flags: listing one does not turn anything on by itself. What each feature actually has in the framework:
+
+| Feature | In the framework |
+|---|---|
+| `twoFactorAuthentication()` | Read by the built-in login pipeline (challenge step) and by `optionEnabled()`; see [Two Factor Authentication](/docs/page/app/two-factor) |
+| `updatePasswords()` | Flag only; use `CApp_Auth_Action_UpdateUserPassword` (see Updating a Password above) |
+| `resetPasswords()` | Flag only; `CAuth_Password_Broker` provides reset tokens, the pages and controller are the app's own |
+| `registration()`, `emailVerification()`, `updateProfileInformation()`, `teams()`, `profilePhotos()` | Flag only, no framework implementation |
+
+Check a flag in your own code with `CApp_Auth_Features::enabled(CApp_Auth_Features::registration())`.
+
+### Login Throttling
+
+The built-in login pipeline locks a username + IP after 5 failed attempts for 60 seconds, and the two factor challenge does the same per user + IP. Both limits are configurable:
+
+```php
+<?php
+return [
+    'auth' => [
+        'throttle' => [
+            'login' => ['max_attempts' => 5, 'decay_seconds' => 60],
+            'two_factor' => ['max_attempts' => 5, 'decay_seconds' => 60],
+        ],
+    ],
+];
+```
+
+Any truthy `'limiters' => ['login' => ...]` value still turns the built-in login throttle off, leaving throttling to the app.
+
+### Case-Insensitive Usernames
+
+Set `'lowercase_username' => true` under `auth` to lowercase the username input before the built-in login pipeline looks the user up. This only works when the stored usernames are lowercase too, so migrate existing rows first. A custom login can apply the same rule with `CApp_Auth::canonicalUsername($value)`.
