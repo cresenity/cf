@@ -19,10 +19,33 @@ trait CApi_OAuth_Trait_HandleOAuthErrorTrait {
         try {
             return $callback();
         } catch (LeagueException $e) {
+            $e = $this->normalizeOAuthException($e);
+
             throw new CApi_OAuth_Exception_OAuthServerException(
                 $e,
                 $this->convertResponse($e->generateHttpResponse(new Psr7Response()))
             );
         }
+    }
+
+    /**
+     * Report an invalid refresh token as invalid_grant (RFC 6749 5.2), keeping its HTTP status.
+     *
+     * @return LeagueException
+     */
+    protected function normalizeOAuthException(LeagueException $e) {
+        if ($e->getCode() !== 8 || $e->getErrorType() !== 'invalid_request') {
+            return $e;
+        }
+
+        return new LeagueException(
+            $e->getMessage(),
+            $e->getCode(),
+            'invalid_grant',
+            $e->getHttpStatusCode(),
+            $e->getHint(),
+            $e->getRedirectUri(),
+            $e
+        );
     }
 }
