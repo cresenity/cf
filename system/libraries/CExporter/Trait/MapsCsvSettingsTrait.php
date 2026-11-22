@@ -47,6 +47,16 @@ trait CExporter_Trait_MapsCsvSettingsTrait {
     protected static $inputEncoding = 'UTF-8';
 
     /**
+     * @var null|string
+     */
+    protected static $fallbackEncoding = null;
+
+    /**
+     * @var null|bool
+     */
+    protected static $testAutoDetect = null;
+
+    /**
      * @param array $config
      */
     public static function applyCsvSettings(array $config) {
@@ -59,5 +69,7 @@ trait CExporter_Trait_MapsCsvSettingsTrait {
         static::$escapeCharacter = carr::get($config, 'escape_character', static::$escapeCharacter);
         static::$contiguous = carr::get($config, 'contiguous', static::$contiguous);
         static::$inputEncoding = carr::get($config, 'input_encoding', static::$inputEncoding);
+        static::$fallbackEncoding = carr::get($config, 'fallback_encoding', static::$fallbackEncoding);
+        static::$testAutoDetect = carr::get($config, 'test_auto_detect', static::$testAutoDetect);
     }
 }

@@ -99,6 +99,9 @@ return [
             'escape_character' => '\\',
             'contiguous' => false,
             'input_encoding' => 'UTF-8',
+            //'guess' detects the encoding; fallback_encoding is used when detection fails (CP1252 when unset)
+            //'fallback_encoding' => 'CP1252',
+            //'test_auto_detect' => true,
         ],
 
         /*
@@ -248,6 +251,10 @@ return [
     */
     'transactions' => [
         'handler' => 'db',
+        'db' => [
+            //database connection name for import transactions, null uses the default connection
+            'connection' => null,
+        ],
     ],
 
     'temporary' => [
@@ -261,6 +268,12 @@ return [
         |
         */
         'local_path' => DOCROOT . 'temp',
+
+        /*
+        | Optional modes for local temporary directories and files, e.g. ['dir' => 0755, 'file' => 0644].
+        | Unset keeps the current behavior (directories 0755, files by umask).
+        */
+        'local_permissions' => [],
         'path' => 'temp',
 
         /*

@@ -33,8 +33,10 @@ class CExporter_Transaction_TransactionManager extends CBase_ManagerAbstract {
      * @return CExporter_Transaction_Handler_DbHandler
      */
     public function createDbDriver() {
+        $connection = CF::config('exporter.transactions.db.connection');
+
         return new CExporter_Transaction_Handler_DbHandler(
-            c::db()
+            $connection !== null ? c::db($connection) : c::db()
         );
     }
 

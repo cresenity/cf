@@ -163,6 +163,10 @@ class CExporter_Writer {
             $path = $temporaryFile->getLocalPath()
         );
 
+        if ($temporaryFile instanceof CExporter_File_LocalTemporaryFile) {
+            $temporaryFile->applyFilePermission();
+        }
+
         if ($temporaryFile instanceof CExporter_File_RemoteTemporaryFile) {
             $temporaryFile->updateRemote();
             $temporaryFile->deleteLocalCopy();

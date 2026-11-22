@@ -38,6 +38,12 @@ class CExporter_ReaderFactory {
             $reader->setEscapeCharacter(static::$escapeCharacter);
             $reader->setContiguous(static::$contiguous);
             $reader->setInputEncoding(static::$inputEncoding);
+            if (static::$fallbackEncoding !== null) {
+                $reader->setFallbackEncoding(static::$fallbackEncoding);
+            }
+            if (static::$testAutoDetect !== null) {
+                $reader->setTestAutoDetect((bool) static::$testAutoDetect);
+            }
         }
 
         return $reader;
