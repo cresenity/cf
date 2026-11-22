@@ -2474,7 +2474,7 @@ trait CValidation_Trait_ValidateAttributeTrait {
         // is the size. If it is a file, we take kilobytes, and for a string the
         // entire length of the string will be considered the attribute size.
         if (is_numeric($value) && $hasNumeric) {
-            return $value;
+            return $this->ensureExponentWithinAllowedRange($attribute, $value);
         } elseif (is_array($value)) {
             return count($value);
         } elseif ($value instanceof File) {
@@ -2482,6 +2482,33 @@ trait CValidation_Trait_ValidateAttributeTrait {
         }
 
         return mb_strlen((string) $value);
+    }
+
+    /**
+     * Reject a scientific-notation exponent outside the allowed range (default -1000..1000).
+     *
+     * @param string $attribute
+     * @param mixed  $value
+     *
+     * @throws CBase_Exception_MathException
+     *
+     * @return mixed
+     */
+    protected function ensureExponentWithinAllowedRange($attribute, $value) {
+        $stringValue = (string) $value;
+        if (!is_numeric($value) || stripos($stringValue, 'e') === false) {
+            return $value;
+        }
+        $exponent = (int) substr($stringValue, stripos($stringValue, 'e') + 1);
+        $callback = $this->ensureExponentWithinAllowedRangeUsing;
+        $withinRange = $callback !== null
+            ? $callback($exponent, $attribute, $value)
+            : ($exponent <= 1000 && $exponent >= -1000);
+        if (!$withinRange) {
+            throw new CBase_Exception_MathException('Scientific notation exponent outside of allowed range.');
+        }
+
+        return $value;
     }
 
     /**
