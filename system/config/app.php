@@ -101,6 +101,11 @@ return [
         'limiters' => [
             'login' => null,
         ],
+        'throttle' => [
+            'login' => ['max_attempts' => 5, 'decay_seconds' => 60],
+            'two_factor' => ['max_attempts' => 5, 'decay_seconds' => 60],
+        ],
+        'lowercase_username' => false,
 
     ],
     'model' => [

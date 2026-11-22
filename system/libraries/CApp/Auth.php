@@ -283,6 +283,17 @@ class CApp_Auth {
     }
 
     /**
+     * Lowercased username for lookups; the pipeline applies it when app.auth.lowercase_username is on.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    public static function canonicalUsername($value) {
+        return is_string($value) ? cstr::lower($value) : $value;
+    }
+
+    /**
      * @return CAuth_Contract_StatefulGuardInterface
      */
     public function guard() {
