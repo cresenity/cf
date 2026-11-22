@@ -280,7 +280,7 @@ class CTrader {
      *
      * @return array ['UpperBand' => array, 'MiddleBand' => array, 'LowerBand' => array]
      */
-    public static function bbands(array $real, int $timePeriod = 5, float $deviationsUp = 2.0, float $deviationsDown = 2.0, int $maType = 0): array {
+    public static function bbands(array $real, int $timePeriod = 20, float $deviationsUp = 2.0, float $deviationsDown = 2.0, int $maType = 0): array {
         $real = \array_values($real);
         $skip = self::skipLeadingNan([&$real]);
         if ($skip === null) {
