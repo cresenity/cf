@@ -218,8 +218,8 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
                 $highest = $tmp;
                 $diff = ($highest - $lowest) / 100.0;
             }
-            if ($diff != 0.0) {
-                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / $diff;
+            if (abs($highest - $lowest) > 0.00000000000001 * (abs($highest) + abs($lowest))) {
+                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / ($highest - $lowest) * 100.0;
             } else {
                 $tempBuffer[$outIdx++] = 0.0;
             }
@@ -346,8 +346,8 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
                 $highest = $tmp;
                 $diff = ($highest - $lowest) / 100.0;
             }
-            if ($diff != 0.0) {
-                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / $diff;
+            if (abs($highest - $lowest) > 0.00000000000001 * (abs($highest) + abs($lowest))) {
+                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / ($highest - $lowest) * 100.0;
             } else {
                 $tempBuffer[$outIdx++] = 0.0;
             }
