@@ -144,6 +144,32 @@ $user = c::auth('api')->user();
 $user = c::app()->auth('admin')->user();
 ```
 
+### Updating a Password
+
+`CApp_Auth_Action_UpdateUserPassword` checks the current password, validates the new one, stores its hash and fires `CAuth_Event_PasswordUpdated`. It opens no transaction, so wrap it in the caller's own:
+
+```php
+$db = c::db();
+$db->begin();
+try {
+    CApp_Auth_Action_UpdateUserPassword::make()
+        ->logoutOtherDevices()                       // optional, needs the AuthenticateSession middleware
+        ->update(c::app()->auth()->user(), c::request()->post());
+    $db->commit();
+} catch (CValidation_Exception $e) {
+    $db->rollback();
+    // $e->errors() is keyed by current_password / password
+}
+```
+
+The input needs `current_password`, `password` and `password_confirmation`. The new password is checked with `CApp_Auth_PasswordRule` by default; `setPasswordRules([...])` replaces it, and `setPasswordAttribute('column')` changes the column written. Register a side effect that runs inside the same transaction after the hash is saved:
+
+```php
+CApp_Auth::updateUserPasswordsUsing(function ($user, array $input) {
+    // e.g. sync the new password to another system
+});
+```
+
 ### Auth Features
 
 Configure which authentication features are available in `config/app.php`:
