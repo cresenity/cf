@@ -15,6 +15,13 @@ class CBroadcast_SSE_Subscriber_RedisSubscriber implements CBroadcast_SSE_Contra
             $connection->disconnect();
         });
 
-        $connection->psubscribe('*', $onMessage);
+        try {
+            $connection->psubscribe('*', $onMessage);
+        } catch (RedisException $e) {
+            // Idle read timeout or dropped connection: end the stream, EventSource reconnects with Last-Event-ID.
+            if (stripos($e->getMessage(), 'read error') === false) {
+                throw $e;
+            }
+        }
     }
 }
