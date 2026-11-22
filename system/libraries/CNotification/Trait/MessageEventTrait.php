@@ -1,6 +1,16 @@
 <?php
 
+/**
+ * @deprecated 1.9 replaced by notification event classes, removed in 2.0
+ */
 trait CNotification_Trait_MessageEventTrait {
+    /**
+     * The event dispatcher override for message events.
+     *
+     * @var null|CEvent_Dispatcher
+     */
+    protected static $messageEventDispatcher;
+
     /**
      * The event map for the notification.
      *
@@ -27,7 +37,7 @@ trait CNotification_Trait_MessageEventTrait {
      * @return void
      */
     public static function observe($class) {
-        $instance = new static;
+        $instance = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
 
         $className = is_string($class) ? $class : get_class($class);
 
@@ -62,9 +72,9 @@ trait CNotification_Trait_MessageEventTrait {
      * @return void
      */
     protected static function registerNotificationEvent($event, $callback) {
-        if (isset(static::$dispatcher)) {
+        if ($dispatcher = static::getEventDispatcher()) {
             $name = static::class;
-            static::$dispatcher->listen("notification.{$event}: {$name}", $callback);
+            $dispatcher->listen("notification.{$event}: {$name}", $callback);
         }
     }
 
@@ -98,7 +108,7 @@ trait CNotification_Trait_MessageEventTrait {
             return;
         }
 
-        $result = static::$dispatcher->$method(new $this->dispatchesEvents[$event]($this));
+        $result = static::getEventDispatcher()->$method(new $this->dispatchesEvents[$event]($this));
 
         if (!is_null($result)) {
             return $result;
@@ -114,7 +124,7 @@ trait CNotification_Trait_MessageEventTrait {
      * @return mixed
      */
     protected function fireNotificationEvent($event, $halt = true) {
-        if (!isset(static::$dispatcher)) {
+        if (!static::getEventDispatcher()) {
             return true;
         }
 
@@ -131,7 +141,7 @@ trait CNotification_Trait_MessageEventTrait {
             return false;
         }
 
-        return !empty($result) ? $result : static::$dispatcher->{$method}(
+        return !empty($result) ? $result : static::getEventDispatcher()->{$method}(
             "model.{$event}: " . static::class,
             $this
         );
@@ -143,18 +153,19 @@ trait CNotification_Trait_MessageEventTrait {
      * @return void
      */
     public static function flushEventListeners() {
-        if (!isset(static::$dispatcher)) {
+        $dispatcher = static::getEventDispatcher();
+        if (!$dispatcher) {
             return;
         }
 
-        $instance = new static;
+        $instance = (new ReflectionClass(static::class))->newInstanceWithoutConstructor();
 
         foreach ($instance->getObservableEvents() as $event) {
-            static::$dispatcher->forget("notification.{$event}: " . static::class);
+            $dispatcher->forget("notification.{$event}: " . static::class);
         }
 
         foreach (array_values($instance->dispatchesEvents) as $event) {
-            static::$dispatcher->forget($event);
+            $dispatcher->forget($event);
         }
     }
 
@@ -186,7 +197,7 @@ trait CNotification_Trait_MessageEventTrait {
      * @return CEvent_Dispatcher
      */
     public static function getEventDispatcher() {
-        return static::$dispatcher;
+        return static::$messageEventDispatcher ?: CEvent::dispatcher();
     }
 
     /**
@@ -197,7 +208,7 @@ trait CNotification_Trait_MessageEventTrait {
      * @return void
      */
     public static function setEventDispatcher(CEvent_Dispatcher $dispatcher) {
-        static::$dispatcher = $dispatcher;
+        static::$messageEventDispatcher = $dispatcher;
     }
 
     /**
@@ -206,6 +217,6 @@ trait CNotification_Trait_MessageEventTrait {
      * @return void
      */
     public static function unsetEventDispatcher() {
-        static::$dispatcher = null;
+        static::$messageEventDispatcher = null;
     }
 }
