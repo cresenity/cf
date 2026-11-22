@@ -50,6 +50,10 @@ return [
     'key' => c::env('APP_KEY', 'base64:shKObGZASSmb2lrui0DronRaSRojcXeVpKbqfNMei/o='),
     'cipher' => 'AES-256-CBC',
     /**
+     * Keys from before a key rotation, still accepted for decryption (array or comma separated).
+     */
+    'previous_keys' => c::env('APP_PREVIOUS_KEYS', []),
+    /**
      * This value determines the "environment" your application is currently
      * running in. This may determine how you prefer to configure various
      * services the application utilizes. Override this in your application config file.

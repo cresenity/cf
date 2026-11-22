@@ -15,6 +15,15 @@ final class CCrypt {
             $key = CF::config('app.key');
             $cipher = CF::config('app.cipher');
             static::$encrypter = new CCrypt_Encrypter(static::parseKey($key), $cipher);
+            $previousKeys = CF::config('app.previous_keys', []);
+            if (is_string($previousKeys)) {
+                $previousKeys = array_filter(array_map('trim', explode(',', $previousKeys)));
+            }
+            if (!empty($previousKeys)) {
+                static::$encrypter->previousKeys(array_map(function ($previousKey) {
+                    return static::parseKey($previousKey);
+                }, array_values($previousKeys)));
+            }
         }
 
         return static::$encrypter;
