@@ -46,7 +46,7 @@ class SystemJsonI18nTest extends TestCase {
     }
 
     public function testSystemNoLongerCallsTheReplacedDeprecatedHelpers() {
-        $pattern = '/\b(clang::__|ccfg::get|crouter::(complete_uri|routed_uri|controller|method|query_string)|crequest::platform_version|cphp::save_value|clog::request)\s*\(/';
+        $pattern = '/\b(clang::__|ccfg::get|crouter::(complete_uri|routed_uri|controller|method|query_string)|crequest::platform_version|cphp::save_value|clog::request|ctransform::thousand_separator)\s*\(/';
         $offenders = [];
         foreach (['libraries', 'views', 'core', 'config', 'data'] as $dir) {
             foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(SYSPATH . $dir)) as $file) {
