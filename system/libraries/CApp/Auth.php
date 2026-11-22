@@ -23,6 +23,13 @@ class CApp_Auth {
     public static $confirmPasswordsUsingCallback;
 
     /**
+     * Side effect run after CApp_Auth_Action_UpdateUserPassword stores a new password.
+     *
+     * @var null|callable
+     */
+    public static $updateUserPasswordsUsingCallback;
+
+    /**
      * @var null|callable|string
      */
     protected $loginView;
@@ -136,6 +143,17 @@ class CApp_Auth {
      */
     public static function forgetInstances() {
         static::$instance = null;
+    }
+
+    /**
+     * Register a callback run after a password update, receiving the user and the input.
+     *
+     * @param null|callable $callback
+     *
+     * @return void
+     */
+    public static function updateUserPasswordsUsing($callback) {
+        static::$updateUserPasswordsUsingCallback = $callback;
     }
 
     /**
