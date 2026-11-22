@@ -161,6 +161,7 @@ class CWebsocket_Channel {
                 CWebSocket::connectionLogger()->debug('Connection is identical with first connection');
             }
         }
+        // Ratchet decorators forward properties to the wrapped connection, so the clone shares its state.
         $this->connections[$connection->socketId] = clone $connection;
         // $this->debugConnections();
     }
