@@ -18,4 +18,18 @@ class CTrader_Enum_MovingAverageType {
     const MAMA = 7;
 
     const T3 = 8;
+
+    const HMA = 9;
+
+    const DISABLED = 10;
+
+    const DEFAULT = 11;
+
+    const ZLEMA = 12;
+
+    const RMA = 13;
+
+    const VIDYA = 14;
+
+    const ALMA = 15;
 }

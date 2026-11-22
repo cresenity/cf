@@ -21,7 +21,6 @@ class TraderPeriodOneTest extends TestCase {
 
     /**
      * @param string $function
-     * @param array  $arguments
      *
      * @return array [code, begIdx, nbElement, out]
      */
@@ -46,7 +45,7 @@ class TraderPeriodOneTest extends TestCase {
     private function setUnstablePeriod($value) {
         $property = new ReflectionProperty(CTrader_ModuleAbstract::class, 'unstablePeriod');
         $property->setAccessible(true);
-        $property->setValue(null, array_pad([], CTrader_Enum_UnstablePeriodFunctionID::ALL, $value));
+        $property->setValue(null, array_pad([], CTrader_Enum_UnstablePeriodFunctionID::COUNT, $value));
     }
 
     protected function tearDown(): void {

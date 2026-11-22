@@ -49,7 +49,7 @@ class CTrader_ModuleAbstract {
             /* when measuring distance between parts of candles or width of gaps "equal" means "<= 5% of the average of the 5 previous candles' high-low range" */
             new CTrader_CandleSetting(CTrader_CandleSetting::TYPE_EQUAL, CTrader_CandleSetting::RANGE_TYPE_HIGH_LOW, 5, 0.05),
         ];
-        static::$unstablePeriod = \array_pad([], CTrader_Enum_UnstablePeriodFunctionID::ALL, 0);
+        static::$unstablePeriod = \array_pad([], CTrader_Enum_UnstablePeriodFunctionID::COUNT, 0);
     }
 
     /**
@@ -57,6 +57,61 @@ class CTrader_ModuleAbstract {
      */
     protected static function double(int $size) {
         return \array_pad([], $size, 0.);
+    }
+
+    /**
+     * Rentang candle ke-$i menurut jenis rentang pengaturan candle $setting.
+     *
+     * @param int $setting
+     * @param int $i
+     *
+     * @return float
+     */
+    protected static function candleRange($setting, $i, array $inOpen, array $inHigh, array $inLow, array $inClose) {
+        $rangeType = static::$candleSettings[$setting]->rangeType;
+        if ($rangeType == CTrader_CandleSetting::RANGE_TYPE_REAL_BODY) {
+            return abs((float) $inClose[$i] - (float) $inOpen[$i]);
+        }
+        if ($rangeType == CTrader_CandleSetting::RANGE_TYPE_HIGH_LOW) {
+            return (float) $inHigh[$i] - (float) $inLow[$i];
+        }
+        if ($rangeType == CTrader_CandleSetting::RANGE_TYPE_SHADOWS) {
+            $upper = (float) $inHigh[$i] - ($inClose[$i] >= $inOpen[$i] ? (float) $inClose[$i] : (float) $inOpen[$i]);
+            $lower = ($inClose[$i] >= $inOpen[$i] ? (float) $inOpen[$i] : (float) $inClose[$i]) - (float) $inLow[$i];
+
+            return $upper + $lower;
+        }
+
+        return 0;
+    }
+
+    /**
+     * Rata-rata rentang candle berbobot faktor pengaturan $setting, dari jumlah $sum.
+     *
+     * @param int   $setting
+     * @param float $sum
+     * @param int   $i
+     *
+     * @return float
+     */
+    protected static function candleAverage($setting, $sum, $i, array $inOpen, array $inHigh, array $inLow, array $inClose) {
+        $candle = static::$candleSettings[$setting];
+        $average = $candle->avgPeriod != 0.0 ? $sum / $candle->avgPeriod : static::candleRange($setting, $i, $inOpen, $inHigh, $inLow, $inClose);
+
+        return $candle->factor * $average / ($candle->rangeType == CTrader_CandleSetting::RANGE_TYPE_SHADOWS ? 2.0 : 1.0);
+    }
+
+    /**
+     * Perkalian-tambah a * b + c.
+     *
+     * @param float $a
+     * @param float $b
+     * @param float $c
+     *
+     * @return float
+     */
+    protected static function fma($a, $b, $c) {
+        return $a * $b + $c;
     }
 
     /**
@@ -210,16 +265,6 @@ class CTrader_ModuleAbstract {
 
     /**
      * Salin input mulai dari lookback-nya: perilaku TA-Lib 0.8.3 untuk moving average berperiode 1.
-     *
-     * @param int   $startIdx
-     * @param int   $endIdx
-     * @param array $inReal
-     * @param int   $lookbackTotal
-     * @param int   $outBegIdx
-     * @param int   $outNBElement
-     * @param array $outReal
-     *
-     * @return int
      */
     protected static function copyInput(int $startIdx, int $endIdx, array $inReal, int $lookbackTotal, int &$outBegIdx, int &$outNBElement, array &$outReal): int {
         if ($startIdx < $lookbackTotal) {
@@ -412,10 +457,6 @@ class CTrader_ModuleAbstract {
     /**
      * Jumlah simpangan dan kuadrat simpangan terhadap $shift untuk indeks $from..$to.
      *
-     * @param array $inReal
-     * @param int   $from
-     * @param int   $to
-     * @param float $shift
      * @param float $total1
      * @param float $total2
      */
