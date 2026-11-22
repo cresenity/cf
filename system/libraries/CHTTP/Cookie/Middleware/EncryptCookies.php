@@ -66,25 +66,52 @@ class CHTTP_Cookie_Middleware_EncryptCookies {
      */
     protected function decrypt(Request $request) {
         foreach ($request->cookies as $key => $cookie) {
-            if ($this->isDisabled($key) || is_array($cookie)) {
+            if ($this->isDisabled($key)) {
                 continue;
             }
 
             try {
                 $value = $this->decryptCookie($key, $cookie);
 
-                $hasValidPrefix = strpos($value, CHTTP_Cookie_CookieValuePrefix::create($key, $this->encrypter->getKey())) === 0;
-
-                $request->cookies->set(
-                    $key,
-                    $hasValidPrefix ? CHTTP_Cookie_CookieValuePrefix::remove($value) : null
-                );
+                $request->cookies->set($key, $this->validateValue($key, $value));
             } catch (CCrypt_Exception_DecryptException $e) {
                 $request->cookies->set($key, null);
             }
         }
 
         return $request;
+    }
+
+    /**
+     * Validate and remove the cookie value prefix from the value.
+     *
+     * @param string       $key
+     * @param string|array $value
+     *
+     * @return null|string|array
+     */
+    protected function validateValue($key, $value) {
+        return is_array($value)
+            ? $this->validateArray($key, $value)
+            : CHTTP_Cookie_CookieValuePrefix::validate($key, (string) $value, $this->encrypter->getAllKeys());
+    }
+
+    /**
+     * Validate and remove the cookie value prefix from all values of an array.
+     *
+     * @param string $key
+     * @param array  $value
+     *
+     * @return array
+     */
+    protected function validateArray($key, array $value) {
+        $validated = [];
+
+        foreach ($value as $index => $subValue) {
+            $validated[$index] = $this->validateValue("{$key}[{$index}]", $subValue);
+        }
+
+        return $validated;
     }
 
     /**
@@ -114,6 +141,9 @@ class CHTTP_Cookie_Middleware_EncryptCookies {
         foreach ($cookie as $key => $value) {
             if (is_string($value)) {
                 $decrypted[$key] = $this->encrypter->decrypt($value, static::serialized($key));
+            }
+            if (is_array($value)) {
+                $decrypted[$key] = $this->decryptArray($value);
             }
         }
 
@@ -154,17 +184,7 @@ class CHTTP_Cookie_Middleware_EncryptCookies {
      * @return \Symfony\Component\HttpFoundation\Cookie
      */
     protected function duplicate(Cookie $cookie, $value) {
-        return new Cookie(
-            $cookie->getName(),
-            $value,
-            $cookie->getExpiresTime(),
-            $cookie->getPath(),
-            $cookie->getDomain(),
-            $cookie->isSecure(),
-            $cookie->isHttpOnly(),
-            $cookie->isRaw(),
-            $cookie->getSameSite()
-        );
+        return $cookie->withValue($value);
     }
 
     /**
