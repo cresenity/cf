@@ -379,6 +379,24 @@ trait CElement_Component_DataTable_Trait_JavascriptTrait {
                 ->appendln('}')->br()
                 ->appendln('var dttable_quick_search = ' . ($this->quickSearch ? '1' : '0') . ';')->br()
                 ->appendln('if (dttable_quick_search == "1") { buildFilters_' . $this->id . '(); }');
+            if ($this->searchDebounce > 0) {
+                $js->appendln('
+                (function () {
+                    var api = window.' . $varNameOTable . '.api();
+                    var timer = null;
+                    var events = "keyup.DT search.DT input.DT paste.DT cut.DT";
+                    jQuery(api.table().container()).find(".dataTables_filter input").off(events).on(events, function () {
+                        var value = this.value;
+                        clearTimeout(timer);
+                        timer = setTimeout(function () {
+                            if (value !== api.search()) {
+                                api.search(value).draw();
+                            }
+                        }, ' . $this->searchDebounce . ');
+                    });
+                })();
+                ');
+            }
             if ($this->customSearchSelector != null) {
                 $js->appendln("
                     $('" . $this->customSearchSelector . "').keyup(() => {
