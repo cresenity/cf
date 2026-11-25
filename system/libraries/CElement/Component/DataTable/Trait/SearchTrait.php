@@ -106,7 +106,7 @@ trait CElement_Component_DataTable_Trait_SearchTrait {
     }
 
     /**
-     * Run the global search only after typing has paused for the given milliseconds.
+     * Run the global search only after typing has paused for the given milliseconds; 0 disables, null uses the default.
      *
      * @param null|int $milliseconds
      *
@@ -116,5 +116,18 @@ trait CElement_Component_DataTable_Trait_SearchTrait {
         $this->searchDebounce = $milliseconds === null ? null : (int) $milliseconds;
 
         return $this;
+    }
+
+    /**
+     * Effective search debounce in milliseconds, 500 by default for ajax tables.
+     *
+     * @return int
+     */
+    public function getSearchDebounce() {
+        if ($this->searchDebounce !== null) {
+            return $this->searchDebounce;
+        }
+
+        return $this->ajax ? 500 : 0;
     }
 }

@@ -379,7 +379,8 @@ trait CElement_Component_DataTable_Trait_JavascriptTrait {
                 ->appendln('}')->br()
                 ->appendln('var dttable_quick_search = ' . ($this->quickSearch ? '1' : '0') . ';')->br()
                 ->appendln('if (dttable_quick_search == "1") { buildFilters_' . $this->id . '(); }');
-            if ($this->searchDebounce > 0) {
+            $searchDebounce = $this->getSearchDebounce();
+            if ($searchDebounce > 0) {
                 $js->appendln('
                 (function () {
                     var api = window.' . $varNameOTable . '.api();
@@ -392,7 +393,7 @@ trait CElement_Component_DataTable_Trait_JavascriptTrait {
                             if (value !== api.search()) {
                                 api.search(value).draw();
                             }
-                        }, ' . $this->searchDebounce . ');
+                        }, ' . $searchDebounce . ');
                     });
                 })();
                 ');
