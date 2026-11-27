@@ -22,7 +22,7 @@ class CManager_EditorJs_ImageUploadHandler {
      */
     public function byFile(CHTTP_Request $request) {
         $validator = CValidation::createValidator($request->all(), [
-            'image' => 'required|image',
+            'image' => 'required|image|mimes:jpeg,jpg,png,gif,webp',
         ]);
 
         if ($validator->fails()) {
@@ -64,37 +64,33 @@ class CManager_EditorJs_ImageUploadHandler {
      * @return array
      */
     public function byUrl(CHTTP_Request $request) {
-        $validator = CValidation::createValidator($request->all(), [
-            'url' => [
-                'required',
-                'active_url',
-                function ($attribute, $value, $fail) {
-                    $imageDetails = getimagesize($value);
-
-                    if (!in_array($imageDetails['mime'] ?? '', [
-                        'image/jpeg',
-                        'image/webp',
-                        'image/gif',
-                        'image/png',
-                        'image/svg+xml',
-                    ])
-                    ) {
-                        $fail($attribute . ' is invalid.');
-                    }
-                },
-            ],
-        ]);
-
-        if ($validator->fails()) {
+        $url = (string) $request->input('url');
+        if (!$this->isPublicHttpUrl($url)) {
             return [
                 'success' => 0
             ];
         }
 
-        $url = $request->input('url');
-        $imageContents = file_get_contents($url);
-        $name = parse_url(substr($url, strrpos($url, '/') + 1))['path'];
-        $nameWithPath = $this->path . '/' . uniqid() . $name;
+        $context = stream_context_create([
+            'http' => ['timeout' => 10, 'follow_location' => 0, 'max_redirects' => 0],
+        ]);
+        $imageContents = @file_get_contents($url, false, $context, 0, 10 * 1024 * 1024);
+        $imageDetails = is_string($imageContents) && $imageContents !== '' ? @getimagesizefromstring($imageContents) : false;
+        $extensions = [
+            'image/jpeg' => 'jpg',
+            'image/png' => 'png',
+            'image/gif' => 'gif',
+            'image/webp' => 'webp',
+        ];
+        $mime = is_array($imageDetails) ? ($imageDetails['mime'] ?? '') : '';
+        if (!isset($extensions[$mime])) {
+            return [
+                'success' => 0
+            ];
+        }
+
+        // Nama berkas tidak diambil dari URL: ekstensinya ditentukan dari isi gambar.
+        $nameWithPath = $this->path . '/' . uniqid() . '.' . $extensions[$mime];
 
         c::disk($this->disk)->put($nameWithPath, $imageContents);
 
@@ -104,6 +100,32 @@ class CManager_EditorJs_ImageUploadHandler {
                 'url' => c::disk($this->disk)->url($nameWithPath)
             ]
         ];
+    }
+
+    /**
+     * Hanya http/https ke host yang seluruh alamatnya publik (bukan privat, loopback, atau reserved).
+     *
+     * @param string $url
+     *
+     * @return bool
+     */
+    protected function isPublicHttpUrl($url) {
+        $parts = parse_url($url);
+        if (!is_array($parts) || !in_array(strtolower($parts['scheme'] ?? ''), ['http', 'https'], true) || empty($parts['host'])) {
+            return false;
+        }
+        $host = trim($parts['host'], '[]');
+        $ips = filter_var($host, FILTER_VALIDATE_IP) ? [$host] : (gethostbynamel($host) ?: []);
+        if (empty($ips)) {
+            return false;
+        }
+        foreach ($ips as $ip) {
+            if (!filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function getOption($key, $default = null) {

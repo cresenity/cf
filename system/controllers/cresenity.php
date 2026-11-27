@@ -451,6 +451,9 @@ class Controller_Cresenity extends CController {
 
     public function editorjs($method, $submethod) {
         if ($method == 'upload') {
+            if (c::app()->user() == null) {
+                return c::response()->json(['success' => 0], 401);
+            }
             $uploadHandler = c::manager()->editorJs()->createImageUploadHandler();
 
             if ($submethod == 'file') {
