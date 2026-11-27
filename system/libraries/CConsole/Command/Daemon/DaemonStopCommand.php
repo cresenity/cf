@@ -9,7 +9,7 @@ class CConsole_Command_Daemon_DaemonStopCommand extends CConsole_Command {
      *
      * @var string
      */
-    protected $signature = 'daemon:stop {class}';
+    protected $signature = 'daemon:stop {class} {--wait=10 : Seconds to wait for the process to exit}';
 
     public function handle() {
         CConsole::domainRequired($this);
@@ -28,7 +28,16 @@ class CConsole_Command_Daemon_DaemonStopCommand extends CConsole_Command {
             try {
                 $stopped = $daemonRunner->stop();
 
-                $this->info('Daemon ' . $class . ' is stopped now');
+                $deadline = microtime(true) + max(0, (int) $this->option('wait'));
+                while ($daemonRunner->isRunning() && microtime(true) < $deadline) {
+                    usleep(250000);
+                }
+                if ($daemonRunner->isRunning()) {
+                    $errCode++;
+                    $errMessage = 'Daemon ' . $class . ' is still running after stop signal';
+                } else {
+                    $this->info('Daemon ' . $class . ' is stopped now');
+                }
             } catch (Exception $ex) {
                 $errCode++;
                 $errMessage = $ex->getMessage();
