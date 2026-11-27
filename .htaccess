@@ -58,6 +58,8 @@ RewriteRule ^application/[^/]+/default/data/.*\.md$ - [R=404,L]
 # Catatan kerja di akar framework (`docs/`, `papers/`, `notes/`) juga gitignored, tetapi
 # mesin yang membuatnya (dev, workstation) tetap menyajikannya bila tidak diblokir.
 RewriteRule ^(docs|papers|notes)/ - [R=404,L]
+# temp/ berisi berkas tulisan runtime (upload, cache); tidak ada skrip di sana yang boleh dieksekusi lewat URL.
+RewriteRule ^temp/.*\.(php[0-9]?|phtml|phar|pht|phps)$ - [NC,R=404,L]
 
 # Berkas titik dan metadata editor/VCS
 RewriteRule ^(.*/)?\.((claude|git(hub)?|vscode|idea)/|(DS_Store|git.*|editorconfig|htaccess.*|php_cs.*|stylelintrc|prettierrc|eslintrc|eslintignore|php-cs-fixer\.cache|phpunit\.result\.cache)$) - [R=404,L]
