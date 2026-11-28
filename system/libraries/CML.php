@@ -428,4 +428,16 @@ class CML {
 
         return $scores;
     }
+
+    /**
+     * Indeks BM25 untuk mencari dokumen paling relevan dari $documents; opsi 'stemmer' => 'id' memakai stemmer Bahasa Indonesia.
+     *
+     * @param array<int|string, string|array{title?: string, text?: string}> $documents
+     * @param array                                                          $options
+     *
+     * @return CML_Text_Search
+     */
+    public static function textSearch(array $documents = [], array $options = []) {
+        return new CML_Text_Search($documents, $options);
+    }
 }
