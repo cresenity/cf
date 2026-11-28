@@ -64,6 +64,10 @@ return [
 
     ],
     'sse' => [
+        // null: enabled only when broadcast.default is 'sse'.
+        'enabled' => null,
+        // Seconds before the stream is closed so the client reconnects; 0 disables the limit.
+        'max_lifetime' => 300,
         'resume_lifetime' => 60,
         'ping' => [
             'enable' => true,

@@ -505,6 +505,9 @@ class Controller_Cresenity extends CController {
     }
 
     public function sse() {
+        if (!CBroadcast_SSE::isEnabled()) {
+            return c::abort(404);
+        }
         $request = c::request();
         $request->headers->set('X-Socket-Id', sprintf('%d.%d', random_int(1, 1_000_000_000), random_int(1, 1_000_000_000)));
         $responseFactory = CBroadcast_SSE::createServerSentEventStream();
