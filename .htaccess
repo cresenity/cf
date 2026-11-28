@@ -68,6 +68,9 @@ RewriteRule ^(temp|resources|files|public)/.*\.(php[0-9]?|phtml|phar|pht|phps)($
 # tidak pernah disajikan; folder unggahan seperti imgupload/fileupload/export tetap terlayani.
 RewriteRule ^temp/(ajax|backup|cache|collector|component|devsuite|exporter|litespeedconf|logs|mcp-[^/]+|ml|model|nodejs|queue[^/]*|runner|scout|session|sessions|tus|views)(/|$) - [NC,R=404,L]
 RewriteRule ^temp/exception-git-[^/]*\.json$ - [NC,R=404,L]
+# Unggahan pengguna di temp/: svg, xml, dan html yang dibuka langsung berjalan sebagai halaman
+# di domain app (stored XSS). Hanya folder unggahan; svg aset di media/ tidak tersentuh.
+RewriteRule ^temp/(imgupload|imguploadlocal|fileupload|infuploadlocal|upload|importexcel|tbcanvas)/.*\.(svgz?|xml|xslt?|x?html?|xht|shtml|mht)$ - [NC,R=404,L]
 
 # Berkas titik dan metadata editor/VCS
 RewriteRule ^(.*/)?\.((claude|git(hub)?|vscode|idea)/|(DS_Store|git.*|editorconfig|htaccess.*|php_cs.*|stylelintrc|prettierrc|eslintrc|eslintignore|php-cs-fixer\.cache|phpunit\.result\.cache)$) - [R=404,L]
