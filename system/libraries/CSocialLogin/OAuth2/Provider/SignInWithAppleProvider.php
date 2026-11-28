@@ -92,10 +92,15 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
      * @return array
      */
     protected function getUserByToken($token) {
+        $leeway = \Firebase\JWT\JWT::$leeway;
+        \Firebase\JWT\JWT::$leeway = max($leeway, 3);
+
         try {
             $claims = (array) \Firebase\JWT\JWT::decode((string) $token, \Firebase\JWT\JWK::parseKeySet($this->getAppleJwks(), 'RS256'));
         } catch (Exception $e) {
             throw new Exception('Failed to verify Apple id_token: ' . $e->getMessage(), 0, $e);
+        } finally {
+            \Firebase\JWT\JWT::$leeway = $leeway;
         }
         if (carr::get($claims, 'iss') !== 'https://appleid.apple.com') {
             throw new Exception('Invalid Apple id_token issuer.');
@@ -118,9 +123,29 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
      * @return array
      */
     protected function getAppleJwks() {
-        $response = $this->getHttpClient()->get('https://appleid.apple.com/auth/keys');
+        $cacheKey = 'csociallogin:apple-jwks';
 
-        return json_decode((string) $response->getBody(), true);
+        try {
+            $cached = c::cache()->get($cacheKey);
+        } catch (Exception $e) {
+            $cached = null;
+        }
+        if (is_array($cached) && !empty($cached['keys'])) {
+            return $cached;
+        }
+
+        $jwks = json_decode((string) $this->getHttpClient()->get('https://appleid.apple.com/auth/keys')->getBody(), true);
+        if (!is_array($jwks) || empty($jwks['keys'])) {
+            throw new Exception('Invalid Apple JWKS response.');
+        }
+
+        try {
+            c::cache()->put($cacheKey, $jwks, 300);
+        } catch (Exception $e) {
+            // Cache hanya mempercepat; kegagalannya tidak boleh menggagalkan login.
+        }
+
+        return $jwks;
     }
 
     public function user() {
