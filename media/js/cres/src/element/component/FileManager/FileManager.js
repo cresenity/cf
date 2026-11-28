@@ -570,7 +570,7 @@ export default class FileManager {
         li.append(
             $('<a>').addClass('nav-link').attr('href', '#')
                 .append($('<i>').addClass('fa fa-folder fa-fw'))
-                .append(' ' + label)
+                .append(document.createTextNode(' ' + label))
                 .click((e) => {
                     e.preventDefault();
                     this.find('.fm-notify').modal('hide');
