@@ -60,8 +60,10 @@ RewriteRule ^application/[^/]+/default/data/.*\.md$ - [R=404,L]
 RewriteRule ^(docs|papers|notes)/ - [R=404,L]
 # temp/ dan resources/ berisi berkas tulisan runtime (upload, cache); tidak ada skrip di
 # sana yang boleh dieksekusi lewat URL. Ekstensi dicocokkan di mana pun dalam rantai nama,
-# bukan hanya di ujung: handler PHP bisa memilih `shell.php.jpg` lewat ekstensi tengahnya.
-RewriteRule ^(temp|resources)/.*\.(php[0-9]?|phtml|phar|pht|phps)($|\.) - [NC,R=404,L]
+# bukan hanya di ujung: handler PHP bisa memilih `shell.php.jpg` lewat ekstensi tengahnya,
+# dan `x.php/abc` tetap mengeksekusi x.php lewat PATH_INFO. files/ dan public/ adalah root
+# disk local lain di docroot.
+RewriteRule ^(temp|resources|files|public)/.*\.(php[0-9]?|phtml|phar|pht|phps)($|[./]) - [NC,R=404,L]
 # Folder internal framework di temp/ (dump collector, method ajax, sesi, cache, log, dsb.)
 # tidak pernah disajikan; folder unggahan seperti imgupload/fileupload/export tetap terlayani.
 RewriteRule ^temp/(ajax|backup|cache|collector|component|devsuite|exporter|litespeedconf|logs|mcp-[^/]+|ml|model|nodejs|queue[^/]*|runner|scout|session|sessions|tus|views)(/|$) - [NC,R=404,L]
