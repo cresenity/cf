@@ -34,6 +34,34 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
         return $this;
     }
 
+    /**
+     * Generate the ES256 client secret from an Apple key when no client secret is configured.
+     *
+     * @param string $teamId
+     * @param string $keyId
+     * @param string $privateKey PEM content or path to the .p8 file
+     *
+     * @return $this
+     */
+    public function setClientSecretKey($teamId, $keyId, $privateKey) {
+        if (strlen((string) $this->clientSecret) > 0 || !strlen((string) $teamId) || !strlen((string) $keyId) || !strlen((string) $privateKey)) {
+            return $this;
+        }
+        if (strpos($privateKey, '-----BEGIN') === false && is_file($privateKey)) {
+            $privateKey = (string) file_get_contents($privateKey);
+        }
+        $now = time();
+        $this->clientSecret = \Firebase\JWT\JWT::encode([
+            'iss' => (string) $teamId,
+            'iat' => $now,
+            'exp' => $now + 86400 * 180,
+            'aud' => 'https://appleid.apple.com',
+            'sub' => (string) $this->clientId,
+        ], $privateKey, 'ES256', (string) $keyId);
+
+        return $this;
+    }
+
     public function redirect() {
         if ($this->cookieNonce) {
             $nonce = cstr::random(40);
