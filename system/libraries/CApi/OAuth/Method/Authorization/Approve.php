@@ -14,6 +14,7 @@ class CApi_OAuth_Method_Authorization_Approve extends CApi_OAuth_MethodAbstract 
         $request = $this->apiRequest;
         $oauth = $this->getOAuth();
         $server = $oauth->authorizationServer();
+        $this->assertValidAuthToken($request);
 
         $authRequest = $this->getAuthRequestFromSession($request);
 
