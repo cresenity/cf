@@ -87,6 +87,7 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
      *
      * @param string $token
      *
+     * @throws CSocialLogin_Exception_InvalidAudienceException
      * @throws Exception
      *
      * @return array
@@ -109,7 +110,7 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
         $allowed = array_merge([(string) $this->clientId], $this->audiences);
         if (!array_intersect($aud, $allowed)) {
             if (!empty($this->audiences)) {
-                throw new Exception('Invalid Apple id_token audience.');
+                throw new CSocialLogin_Exception_InvalidAudienceException('Invalid Apple id_token audience: ' . implode(',', $aud));
             }
             CLogger::channel()->warning('Apple id_token audience ' . implode(',', $aud) . ' differs from client id; set the driver "audiences" config to enforce it.');
         }
