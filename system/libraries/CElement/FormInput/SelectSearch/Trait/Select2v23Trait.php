@@ -47,7 +47,7 @@ trait CElement_FormInput_SelectSearch_Trait_Select2v23Trait {
         if (strlen($strSelection) == 0) {
             $searchFieldText = c::value(carr::first($this->searchField));
             if (strlen($searchFieldText) > 0) {
-                $strSelection = "'+item." . $searchFieldText . "+'";
+                $strSelection = "'+String(item." . $searchFieldText . ").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')+'";
             }
         }
 
@@ -56,7 +56,7 @@ trait CElement_FormInput_SelectSearch_Trait_Select2v23Trait {
             if (strlen($strResult) == 0) {
                 $searchFieldText = c::value(carr::first($this->searchField));
                 if (strlen($searchFieldText) > 0) {
-                    $strResult = "'+item." . $searchFieldText . "+'";
+                    $strResult = "'+String(item." . $searchFieldText . ").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')+'";
                 }
             }
             $strResult = preg_replace("/[\r\n]+/", '', $strResult);

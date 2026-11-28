@@ -7,10 +7,11 @@ trait CElement_FormInput_SelectSearch_Trait_SelectSearchUtilsTrait {
      *
      * @param string $template
      * @param mixed  $data
+     * @param bool   $escape   escape the substituted values as HTML
      *
      * @return string
      */
-    protected function generateSelect2TemplateWithData($template, $data) {
+    protected function generateSelect2TemplateWithData($template, $data, $escape = false) {
         //escape the character
         $template = str_replace("'", "\'", $template);
         preg_match_all("/{([\w]*)}/", $template, $matches, PREG_SET_ORDER);
@@ -20,6 +21,9 @@ trait CElement_FormInput_SelectSearch_Trait_SelectSearchUtilsTrait {
             $bracketStr = carr::get($val, 0); //matches str with bracket {}
             if (strlen($str) > 0) {
                 $dataVal = c::get($data, $str);
+                if ($escape) {
+                    $dataVal = c::e($dataVal);
+                }
                 $template = str_replace($bracketStr, $dataVal, $template);
                 // $template = str_replace($bracketStr, "'+item." . $str . "+'", $dataVal);
                 // $template = str_replace($bracketStr, "'+item." . $str . "+'", $template);
@@ -53,9 +57,10 @@ trait CElement_FormInput_SelectSearch_Trait_SelectSearchUtilsTrait {
                 $data['cappFormat' . $type . 'IsHtml'] = c::isHtml($format);
             }
         } else {
-            $template = $this->generateSelect2TemplateWithData($format, $row);
+            $isHtml = c::isHtml((string) $format);
+            $template = $this->generateSelect2TemplateWithData($format, $row, $isHtml);
             $data['cappFormat' . $type] = $template;
-            $data['cappFormat' . $type . 'IsHtml'] = c::isHtml($template);
+            $data['cappFormat' . $type . 'IsHtml'] = $isHtml;
         }
 
         return $data;

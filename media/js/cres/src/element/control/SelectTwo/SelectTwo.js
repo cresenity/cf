@@ -88,7 +88,7 @@ export default class SelectTwo {
             if (item.element) {
                 let dataContent = $(item.element).attr('data-content');
                 if (dataContent) {
-                    return (/<\/?[a-z][\s\S]*>/i).test(dataContent) ? $(dataContent) : dataContent;
+                    return $(item.element).attr('data-content-html') === '1' ? $('<div>' + dataContent + '</div>') : dataContent;
                 }
             }
             if (item.cappFormatSelection) {
@@ -168,7 +168,7 @@ export default class SelectTwo {
             }
             let html = format;
             html = html.replace(/\{([\w.]+)\}/g, function (match, key) {
-                return item[key] !== undefined ? item[key] : '';
+                return item[key] !== undefined && item[key] !== null ? $('<div>').text(item[key]).html() : '';
             });
             return $('<div>' + html + '</div>');
         };
