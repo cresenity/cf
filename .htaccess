@@ -62,6 +62,10 @@ RewriteRule ^(docs|papers|notes)/ - [R=404,L]
 # sana yang boleh dieksekusi lewat URL. Ekstensi dicocokkan di mana pun dalam rantai nama,
 # bukan hanya di ujung: handler PHP bisa memilih `shell.php.jpg` lewat ekstensi tengahnya.
 RewriteRule ^(temp|resources)/.*\.(php[0-9]?|phtml|phar|pht|phps)($|\.) - [NC,R=404,L]
+# Folder internal framework di temp/ (dump collector, method ajax, sesi, cache, log, dsb.)
+# tidak pernah disajikan; folder unggahan seperti imgupload/fileupload/export tetap terlayani.
+RewriteRule ^temp/(ajax|backup|cache|collector|component|devsuite|exporter|litespeedconf|logs|mcp-[^/]+|ml|model|nodejs|queue[^/]*|runner|scout|session|sessions|tus|views)(/|$) - [NC,R=404,L]
+RewriteRule ^temp/exception-git-[^/]*\.json$ - [NC,R=404,L]
 
 # Berkas titik dan metadata editor/VCS
 RewriteRule ^(.*/)?\.((claude|git(hub)?|vscode|idea)/|(DS_Store|git.*|editorconfig|htaccess.*|php_cs.*|stylelintrc|prettierrc|eslintrc|eslintignore|php-cs-fixer\.cache|phpunit\.result\.cache)$) - [R=404,L]
