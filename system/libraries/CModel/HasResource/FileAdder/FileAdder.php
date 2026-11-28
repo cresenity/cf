@@ -302,6 +302,7 @@ class CModel_HasResource_FileAdder_FileAdder {
         $fileName = $this->fileName;
         //$fileName = app(config('resources.file_namer'))->originalFileName($sanitizedFileName);
         $this->fileName = $this->appendExtension($fileName, pathinfo($sanitizedFileName, PATHINFO_EXTENSION));
+        $this->guardAgainstDangerousFileName($this->fileName);
 
         $resource->file_name = $this->fileName;
 
@@ -392,6 +393,7 @@ class CModel_HasResource_FileAdder_FileAdder {
         $resource = new $resourceClass();
         $resource->name = $this->resourceName;
         $this->fileName = call_user_func($this->fileNameSanitizer, $this->fileName);
+        $this->guardAgainstDangerousFileName($this->fileName);
         $resource->file_name = $this->fileName;
         $resource->disk = $this->determineDiskName($diskName, $collectionName);
 
@@ -531,6 +533,35 @@ class CModel_HasResource_FileAdder_FileAdder {
         }
         if (!call_user_func($collection->acceptsFile, $file, $this->subject)) {
             throw CResources_Exception_FileCannotBeAdded_FileUnacceptableForCollection::create($file, $collection, $this->subject);
+        }
+    }
+
+    /**
+     * Reject a file name a web server could execute or treat as configuration.
+     *
+     * @param string $fileName
+     *
+     * @throws CResources_Exception_FileCannotBeAdded_DangerousFileName
+     */
+    protected function guardAgainstDangerousFileName($fileName) {
+        $name = strtolower(basename(str_replace('\\', '/', (string) $fileName)));
+        $name = rtrim($name, " .\t\r\n");
+        $dangerous = strpos($name, "\0") !== false
+            || in_array($name, ['.user.ini', 'php.ini'], true)
+            || strpos($name, '.ht') === 0;
+        if (!$dangerous) {
+            $parts = explode('.', $name);
+            array_shift($parts);
+            foreach ($parts as $part) {
+                if (in_array(trim($part), CFile::EXECUTABLE_ANY_SEGMENT_EXTENSIONS, true)) {
+                    $dangerous = true;
+
+                    break;
+                }
+            }
+        }
+        if ($dangerous) {
+            throw CResources_Exception_FileCannotBeAdded_DangerousFileName::create($fileName);
         }
     }
 
