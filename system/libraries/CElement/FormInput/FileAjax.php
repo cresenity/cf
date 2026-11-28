@@ -59,12 +59,15 @@ class CElement_FormInput_FileAjax extends CElement_FormInput_File {
             $ajaxName = str_replace('[', '-', $ajaxName);
             $ajaxName = str_replace(']', '-', $ajaxName);
 
-            $ajaxUrl = CAjax::createMethod()->setType(CAjax_Engine_FileUpload::class)
+            $ajaxMethod = CAjax::createMethod()->setType(CAjax_Engine_FileUpload::class)
                 ->setData('inputName', $ajaxName)
                 ->setData('allowedExtension', $this->allowedExtension)
                 ->setData('validationCallback', $this->validationCallback)
-                ->setData('withInfo', $this->withInfo)
-                ->makeUrl();
+                ->setData('withInfo', $this->withInfo);
+            if (c::app()->isAuthEnabled() && c::app()->auth()->guard()->check()) {
+                $ajaxMethod->enableAuth();
+            }
+            $ajaxUrl = $ajaxMethod->makeUrl();
 
             $view->with('id', $this->id);
             $view->with('fileName', $this->fileName);

@@ -68,13 +68,16 @@ class CElement_FormInput_ImageAjax extends CElement_FormInput_Image {
             $ajaxName = str_replace('[', '-', $ajaxName);
             $ajaxName = str_replace(']', '-', $ajaxName);
 
-            $ajaxUrl = CAjax::createMethod()->setType(CAjax_Engine_ImgUpload::class)
+            $ajaxMethod = CAjax::createMethod()->setType(CAjax_Engine_ImgUpload::class)
                 ->setData('inputName', $ajaxName)
                 ->setData('allowedExtension', $this->allowedExtension)
                 ->setData('withInfo', $this->withInfo)
                 ->setData('validationCallback', $this->validationCallback)
-                ->setData('fileProvider', $this->fileProvider)
-                ->makeUrl();
+                ->setData('fileProvider', $this->fileProvider);
+            if (c::app()->isAuthEnabled() && c::app()->auth()->guard()->check()) {
+                $ajaxMethod->enableAuth();
+            }
+            $ajaxUrl = $ajaxMethod->makeUrl();
 
             $view->with('id', $this->id);
             $view->with('imgSrc', $this->imgSrc);
