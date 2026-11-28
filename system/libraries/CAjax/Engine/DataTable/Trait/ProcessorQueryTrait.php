@@ -96,7 +96,7 @@ trait CAjax_Engine_DataTable_Trait_ProcessorQueryTrait {
                         $column = carr::get($columns, intval($request['iSortCol_' . $i]) - $i2);
                         if ($column) {
                             $fieldName = $column->getFieldname();
-                            $sOrder .= '' . $db->escapeColumn($fieldName) . ' ' . $db->escapeStr($request['sSortDir_' . $i]) . ', ';
+                            $sOrder .= '' . $db->escapeColumn($fieldName) . ' ' . (strtolower((string) carr::get($request, 'sSortDir_' . $i)) === 'desc' ? 'desc' : 'asc') . ', ';
                         }
                     }
                 }
@@ -185,15 +185,28 @@ trait CAjax_Engine_DataTable_Trait_ProcessorQueryTrait {
                         }
                     }
 
-                    $field_name = str_replace('dt_table_qs-', '', $qs_cond_v['name']);
+                    $field_name = str_replace('dt_table_qs-', '', (string) carr::get($qs_cond_v, 'name'));
+                    $isColumn = false;
+                    foreach ($columns as $qsColumn) {
+                        if ((string) $qsColumn->getFieldname() === $field_name) {
+                            $isColumn = true;
+
+                            break;
+                        }
+                    }
+                    if (!$isColumn || $field_name === '') {
+                        continue;
+                    }
                     $qs_condition_str .= '`' . $field_name . "` LIKE '%" . $db->escapeLike($value) . "%' AND ";
                 }
                 $qs_condition_str = substr_replace($qs_condition_str, '', -4);
-                if (strlen(trim($sWhere)) > 0) {
-                    $sWhere = ' ( ' . $sWhere . ' ) AND ';
-                }
+                if (strlen(trim($qs_condition_str)) > 0) {
+                    if (strlen(trim($sWhere)) > 0) {
+                        $sWhere = ' ( ' . $sWhere . ' ) AND ';
+                    }
 
-                $sWhere .= $qs_condition_str;
+                    $sWhere .= $qs_condition_str;
+                }
             }
 
             if (strlen($sWhere) > 0) {

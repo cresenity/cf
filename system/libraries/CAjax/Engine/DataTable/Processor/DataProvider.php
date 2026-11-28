@@ -167,7 +167,10 @@ class CAjax_Engine_DataTable_Processor_DataProvider extends CAjax_Engine_DataTab
 
                 $fieldName = str_replace('dt_table_qs-', '', $qsConditionValue['name']);
                 $column = $this->getColumnsByFieldName($columns, $fieldName);
-                if ($column && ($callback = $column->getSearchCallback())) {
+                if (!$column) {
+                    continue;
+                }
+                if ($callback = $column->getSearchCallback()) {
                     $table = $this->table();
                     $query = $table->getQuery();
                     if (!($query instanceof CManager_DataProvider_ModelDataProvider)) {
@@ -199,7 +202,7 @@ class CAjax_Engine_DataTable_Processor_DataProvider extends CAjax_Engine_DataTab
                 }
                 if (carr::get($request, 'bSortable_' . intval($request['iSortCol_' . $i]), 'true') == 'true') {
                     $column = carr::get($columns, intval($request['iSortCol_' . $i]) - $i2);
-                    $sortDirection = $request['sSortDir_' . $i];
+                    $sortDirection = strtolower((string) carr::get($request, 'sSortDir_' . $i)) === 'desc' ? 'desc' : 'asc';
                     if ($column) {
                         /** @var CElement_Component_DataTable_Column $column */
                         $fieldName = $column->getFieldname();
