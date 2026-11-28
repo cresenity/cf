@@ -53,10 +53,10 @@ CApp::registerControl();
 CManager_Asset_BundleManifest::registerRoute();
 CFBenchmark::stop('capp:bootstrap');
 if (!CF::isCli()) {
-    if (CHTTP::request()->cookie('capp-profiler')) {
+    if (CDebug::cookieEnabled('capp-profiler')) {
         CProfiler::enable();
     }
-    if (CHTTP::request()->cookie('capp-debugbar')) {
+    if (CDebug::cookieEnabled('capp-debugbar')) {
         CDebug::bar()->enable();
     }
 }
