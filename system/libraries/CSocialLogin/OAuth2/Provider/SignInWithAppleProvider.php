@@ -12,6 +12,74 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
      */
     protected $audiences = [];
 
+    const NONCE_COOKIE = 'csociallogin_apple_nonce';
+
+    /**
+     * Whether the web flow binds the id_token to the browser with a nonce cookie.
+     *
+     * @var bool
+     */
+    protected $cookieNonce = false;
+
+    /**
+     * Bind the web redirect flow to the browser through a nonce cookie checked against the id_token.
+     *
+     * @param bool $enabled
+     *
+     * @return $this
+     */
+    public function cookieNonce($enabled = true) {
+        $this->cookieNonce = (bool) $enabled;
+
+        return $this;
+    }
+
+    public function redirect() {
+        if ($this->cookieNonce) {
+            $nonce = cstr::random(40);
+            $this->setNonceCookie($nonce, time() + 600);
+            $this->parameters['nonce'] = $nonce;
+        }
+
+        return parent::redirect();
+    }
+
+    /**
+     * @param string $value
+     * @param int    $expires
+     *
+     * @return void
+     */
+    protected function setNonceCookie($value, $expires) {
+        if (!headers_sent()) {
+            setcookie(static::NONCE_COOKIE, $value, [
+                'expires' => $expires,
+                'path' => '/',
+                'secure' => true,
+                'httponly' => true,
+                'samesite' => 'None',
+            ]);
+        }
+    }
+
+    /**
+     * Ensure the id_token nonce matches the nonce cookie set by redirect().
+     *
+     * @param array $claims
+     *
+     * @throws CSocialLogin_Exception_InvalidStateException
+     *
+     * @return void
+     */
+    protected function checkNonce(array $claims) {
+        $expected = isset($_COOKIE[static::NONCE_COOKIE]) ? (string) $_COOKIE[static::NONCE_COOKIE] : '';
+        $this->setNonceCookie('', time() - 3600);
+        $given = carr::get($claims, 'nonce');
+        if ($expected === '' || !is_string($given) || !hash_equals($expected, $given)) {
+            throw new CSocialLogin_Exception_InvalidStateException('Invalid Apple id_token nonce.');
+        }
+    }
+
     /**
      * Set the accepted id_token audiences; once set, any other audience is rejected.
      *
@@ -152,9 +220,11 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
     public function user() {
         $response = $this->getAccessTokenResponse($this->getCode());
 
-        $user = $this->mapUserToObject($this->getUserByToken(
-            carr::get($response, 'id_token')
-        ));
+        $claims = $this->getUserByToken(carr::get($response, 'id_token'));
+        if ($this->cookieNonce) {
+            $this->checkNonce($claims);
+        }
+        $user = $this->mapUserToObject($claims);
 
         return $user
             ->setToken(carr::get($response, 'access_token'))
