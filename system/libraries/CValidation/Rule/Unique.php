@@ -68,7 +68,7 @@ class CValidation_Rule_Unique {
             'unique:%s,%s,%s,%s,%s',
             $this->table,
             $this->column,
-            $this->ignore ? '"' . $this->ignore . '"' : 'NULL',
+            $this->ignore ? '"' . addslashes($this->ignore) . '"' : 'NULL',
             $this->idColumn,
             $this->formatWheres()
         ), ',');
