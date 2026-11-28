@@ -76,7 +76,10 @@ class CSession_Manager {
      * @return \CSession_Store
      */
     protected function buildSession($handler) {
-        return $this->config->get('encryption') ? $this->buildEncryptedSession($handler) : new CSession_Store($this->config->get('name'), $handler);
+        // Isi sesi driver cookie datang dari klien, jadi wajib terenkripsi.
+        $encrypt = $this->config->get('encryption') || $handler instanceof CSession_Handler_CookieSessionHandler;
+
+        return $encrypt ? $this->buildEncryptedSession($handler) : new CSession_Store($this->config->get('name'), $handler);
     }
 
     /**
