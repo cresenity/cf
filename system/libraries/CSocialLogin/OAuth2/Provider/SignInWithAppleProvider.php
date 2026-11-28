@@ -5,6 +5,26 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
 
     protected $scopeSeparator = ' ';
 
+    /**
+     * Audience (client id / bundle id) yang diterima selain client id.
+     *
+     * @var array
+     */
+    protected $audiences = [];
+
+    /**
+     * Set the accepted id_token audiences; once set, any other audience is rejected.
+     *
+     * @param array $audiences
+     *
+     * @return $this
+     */
+    public function setAudiences(array $audiences) {
+        $this->audiences = array_values(array_filter($audiences, 'strlen'));
+
+        return $this;
+    }
+
     protected function getAuthUrl($state) {
         return $this->buildAuthUrlFromBase(
             'https://appleid.apple.com/auth/authorize',
@@ -62,10 +82,45 @@ class CSocialLogin_OAuth2_Provider_SignInWithAppleProvider extends CSocialLogin_
         return $fields;
     }
 
+    /**
+     * Get the user claims from an Apple id_token, verifying its signature, issuer and expiry.
+     *
+     * @param string $token
+     *
+     * @throws Exception
+     *
+     * @return array
+     */
     protected function getUserByToken($token) {
-        $claims = explode('.', $token)[1];
+        try {
+            $claims = (array) \Firebase\JWT\JWT::decode((string) $token, \Firebase\JWT\JWK::parseKeySet($this->getAppleJwks(), 'RS256'));
+        } catch (Exception $e) {
+            throw new Exception('Failed to verify Apple id_token: ' . $e->getMessage(), 0, $e);
+        }
+        if (carr::get($claims, 'iss') !== 'https://appleid.apple.com') {
+            throw new Exception('Invalid Apple id_token issuer.');
+        }
+        $aud = (array) carr::get($claims, 'aud', []);
+        $allowed = array_merge([(string) $this->clientId], $this->audiences);
+        if (!array_intersect($aud, $allowed)) {
+            if (!empty($this->audiences)) {
+                throw new Exception('Invalid Apple id_token audience.');
+            }
+            CLogger::channel()->warning('Apple id_token audience ' . implode(',', $aud) . ' differs from client id; set the driver "audiences" config to enforce it.');
+        }
 
-        return json_decode(base64_decode($claims), true);
+        return $claims;
+    }
+
+    /**
+     * Get Apple's JSON Web Key Set for id_token verification.
+     *
+     * @return array
+     */
+    protected function getAppleJwks() {
+        $response = $this->getHttpClient()->get('https://appleid.apple.com/auth/keys');
+
+        return json_decode((string) $response->getBody(), true);
     }
 
     public function user() {

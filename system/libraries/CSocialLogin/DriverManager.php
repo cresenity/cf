@@ -135,7 +135,8 @@ class CSocialLogin_DriverManager {
      * @return CSocialLogin_OAuth2_AbstractProvider
      */
     protected function createSignInWithAppleDriver() {
-        return $this->buildProvider(CSocialLogin_OAuth2_Provider_SignInWithAppleProvider::class, $this->config);
+        return $this->buildProvider(CSocialLogin_OAuth2_Provider_SignInWithAppleProvider::class, $this->config)
+            ->setAudiences((array) carr::get($this->config, 'audiences', []));
     }
 
     /**
