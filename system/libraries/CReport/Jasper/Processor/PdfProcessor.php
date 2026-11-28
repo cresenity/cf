@@ -107,7 +107,7 @@ class CReport_Jasper_Processor_PdfProcessor extends CReport_Jasper_ProcessorAbst
     }
 
     public function setFont($arraydata) {
-        $arraydata['font'] = strtolower($arraydata['font']);
+        $arraydata['font'] = strtolower(preg_replace('/[^A-Za-z0-9 _\-]/', '', (string) $arraydata['font']));
 
         $fontfile = CReport_Jasper_Instructions::$fontdir . '/' . $arraydata['font'] . '.php';
         // if(file_exists($fontfile) || $this->jasperReport->bypassnofont==false){
