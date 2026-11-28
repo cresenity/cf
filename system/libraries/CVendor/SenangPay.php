@@ -38,6 +38,38 @@ class CVendor_SenangPay {
         return md5($this->secretKey . '?' . urlencode(CFRouter::$query_string));
     }
 
+    /**
+     * Compare the callback hash against the documented senangPay formulas.
+     *
+     * @param array  $request
+     * @param string $legacyHash
+     * @param mixed  $hash
+     *
+     * @return bool
+     */
+    protected function isValidResponseHash($request, $legacyHash, $hash) {
+        if (!is_string($hash) || $hash === '' || !$this->secretKey) {
+            return false;
+        }
+        $hash = strtolower(urldecode($hash));
+        $data = $this->secretKey;
+        foreach (['status_id', 'order_id', 'transaction_id', 'msg'] as $key) {
+            $data .= urldecode((string) carr::get($request, $key, ''));
+        }
+        $candidates = [
+            (string) $legacyHash,
+            md5($data),
+            hash_hmac('sha256', $data, $this->secretKey),
+        ];
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && hash_equals($candidate, $hash)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public function checkKey() {
         if (!$this->merchantId && !$this->secretKey) {
             throw new Exception('Senang Pay Merchant Id and SecretKey is Required.');
@@ -93,7 +125,7 @@ class CVendor_SenangPay {
         $errMessage = '';
         $result = '';
         $status = false;
-        if ($hashedString == urldecode($hash) || 1 == 1) {
+        if ($this->isValidResponseHash($request, $hashedString, $hash)) {
             if (urldecode($statusId) == '1') {
                 $result = 'Payment was sucessful with message: ' . urldecode($message);
                 $status = true;
