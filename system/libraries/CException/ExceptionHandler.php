@@ -897,7 +897,7 @@ class CException_ExceptionHandler implements CException_ExceptionHandlerInterfac
         if (!$errMessage && $e instanceof NotFoundHttpException) {
             $errMessage = 'Page Not Found';
         }
-        if (!$errMessage) {
+        if (!$errMessage || (!$this->isDebug() && $this->isInternalException($e))) {
             $errMessage = 'Something went wrong...';
         }
         $result = [
@@ -924,6 +924,20 @@ class CException_ExceptionHandler implements CException_ExceptionHandlerInterfac
         }
 
         return $result;
+    }
+
+    /**
+     * Whether the exception message describes internals (SQL, PHP errors) rather than a message meant for the user.
+     *
+     * @param \Throwable $e
+     *
+     * @return bool
+     */
+    protected function isInternalException($e) {
+        return !$e instanceof Exception
+            || $e instanceof PDOException
+            || $e instanceof CDatabase_Exception_QueryException
+            || $e instanceof ErrorException;
     }
 
     protected function isDebug() {

@@ -33,7 +33,7 @@
 
             <h3><?php echo c::e($error); ?></h3>
             <p><?php echo c::e($description); ?></p>
-            <?php if (!CF::isProduction() || (isset($_GET['show_debug_error']) && $_GET['show_debug_error'] == '1') || (isset($show_debug_error) && $show_debug_error)): ?>
+            <?php if (!CF::isProduction() || CF::config('app.debug') || (isset($show_debug_error) && $show_debug_error)): ?>
                 <?php if (!empty($line) and !empty($file)): ?>
                     <p><?php echo c::__('core.error_file_line', ['file' => $file, 'line' => $line]); ?></p>
                 <?php endif; ?>
