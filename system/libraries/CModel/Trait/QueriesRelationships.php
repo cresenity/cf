@@ -828,9 +828,19 @@ trait CModel_Trait_QueriesRelationships {
      * @return CModel_Relation
      */
     protected function getRelationWithoutConstraints($relation) {
-        return CModel_Relation::noConstraints(function () use ($relation) {
-            return $this->getModel()->{$relation}();
+        $model = $this->getModel();
+        $isMethod = method_exists($model, $relation) && !method_exists(CModel::class, $relation);
+        if (!$isMethod && !$model->relationResolver(get_class($model), $relation)) {
+            throw CModel_Exception_RelationNotFoundException::make($model, $relation);
+        }
+        $result = CModel_Relation::noConstraints(function () use ($model, $relation) {
+            return $model->{$relation}();
         });
+        if (!$result instanceof CModel_Relation) {
+            throw CModel_Exception_RelationNotFoundException::make($model, $relation);
+        }
+
+        return $result;
     }
 
     /**
