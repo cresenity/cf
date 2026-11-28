@@ -245,6 +245,9 @@ class CFConfig {
             list($items, $dynamic) = self::partition($repository->all(), $second->all());
 
             $watch = self::watchList($files);
+            if (!self::isSettled($watch)) {
+                return;
+            }
             self::putCache($path, [
                 'version' => self::CACHE_VERSION,
                 'fingerprint' => self::fingerprint($watch),
@@ -302,6 +305,29 @@ class CFConfig {
         sort($watch);
 
         return $watch;
+    }
+
+    /**
+     * Whether every watched path is old enough that this request cannot have read a previous version of it.
+     *
+     * @param array $watch
+     *
+     * @return bool
+     */
+    protected static function isSettled(array $watch) {
+        // OPcache may serve the previous compiled file for revalidate_freq seconds after a change.
+        $window = 2;
+        if (filter_var(ini_get('opcache.enable'), FILTER_VALIDATE_BOOLEAN) && filter_var(ini_get('opcache.validate_timestamps'), FILTER_VALIDATE_BOOLEAN)) {
+            $window += max(0, (int) ini_get('opcache.revalidate_freq'));
+        }
+        $threshold = time() - $window;
+        foreach ($watch as $path) {
+            if (@filemtime($path) > $threshold) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
