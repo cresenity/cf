@@ -40,11 +40,15 @@ class CDebug_DebugBar_DataCollector_CacheCollector extends TimeDataCollector imp
         }
 
         if (!empty($params['key']) && in_array($label, ['hit', 'written'])) {
-            $deleteUrl = 'cresenity/cache/delete?key=' . urlencode($params['key']);
-            if (!empty($params['tags'])) {
-                $deleteUrl .= '&tags=' . json_encode($params['tags']);
+            $tags = empty($params['tags']) ? '' : json_encode($params['tags']);
+            $signature = CDebug::cacheDeleteSignature((string) $params['key'], $tags);
+            if ($signature !== null) {
+                $deleteUrl = 'cresenity/cache/delete?key=' . urlencode($params['key']);
+                if ($tags !== '') {
+                    $deleteUrl .= '&tags=' . urlencode($tags);
+                }
+                $params['delete'] = c::url($deleteUrl . '&signature=' . $signature);
             }
-            $params['delete'] = c::url($deleteUrl);
         }
 
         $time = microtime(true);

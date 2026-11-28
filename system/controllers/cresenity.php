@@ -429,8 +429,12 @@ class Controller_Cresenity extends CController {
      */
     public function cache($method) {
         if ($method == 'delete') {
-            $key = c::request()->key;
-            $tags = c::request()->tags;
+            $key = (string) c::request()->key;
+            $tags = (string) c::request()->tags;
+            $signature = CDebug::cacheDeleteSignature($key, $tags);
+            if (!CDebug::cookieEnabled('capp-debugbar') || $signature === null || !hash_equals($signature, (string) c::request()->signature)) {
+                return c::abort(404);
+            }
 
             $cache = CCache::manager();
 

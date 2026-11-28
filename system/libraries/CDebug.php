@@ -89,6 +89,26 @@ class CDebug {
     }
 
     /**
+     * Signature authorising cresenity/cache/delete for one cache key and tag set.
+     *
+     * @param string $key
+     * @param string $tags JSON-encoded tags as sent in the URL, empty when none
+     *
+     * @return null|string null in production when the app has no own APP_KEY
+     */
+    public static function cacheDeleteSignature($key, $tags = '') {
+        $secret = static::cookieKey();
+        if ($secret === null) {
+            if (CF::isProduction()) {
+                return null;
+            }
+            $secret = (string) CF::config('app.key');
+        }
+
+        return hash_hmac('sha256', 'cache-delete|' . $key . '|' . $tags, $secret);
+    }
+
+    /**
      * @return null|string
      */
     protected static function cookieKey() {
