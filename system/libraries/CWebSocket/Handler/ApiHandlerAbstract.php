@@ -233,9 +233,6 @@ abstract class CWebSocket_Handler_ApiHandlerAbstract implements HttpServerInterf
     protected function ensureValidSignature(CHTTP_Request $request) {
         // The `auth_signature` & `body_md5` parameters are not included when calculating the `auth_signature` value.
         // The `appId`, `appKey` & `channelName` parameters are actually route parameters and are never supplied by the client.
-        if ($request->get('bypass')) {
-            return $this;
-        }
         $params = carr::except($request->query(), [
             'auth_signature', 'body_md5', 'appId', 'appKey', 'channelName',
         ]);
@@ -249,8 +246,13 @@ abstract class CWebSocket_Handler_ApiHandlerAbstract implements HttpServerInterf
         $signature = "{$request->getMethod()}\n/{$request->path()}\n" . CWebSocket_Helper::pusherArrayImplode('=', '&', $params);
 
         $authSignature = hash_hmac('sha256', $signature, $this->app->secret);
-        if ($authSignature !== $request->get('auth_signature')) {
+        $givenSignature = $request->get('auth_signature');
+        if (!is_string($givenSignature) || !hash_equals($authSignature, $givenSignature)) {
             throw new HttpException(401, 'Invalid auth signature provided.');
+        }
+        $timestamp = $request->get('auth_timestamp');
+        if ($timestamp !== null && (!is_numeric($timestamp) || abs(time() - (int) $timestamp) > 600)) {
+            throw new HttpException(401, 'Expired auth timestamp provided.');
         }
 
         return $this;
