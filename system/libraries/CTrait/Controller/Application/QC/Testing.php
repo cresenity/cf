@@ -104,42 +104,7 @@ trait CTrait_Controller_Application_QC_Testing {
     }
 
     public function test() {
-        $cfCli = CConsole::kernel()->cfCli();
-        $exitCode = $cfCli->call('test /home/appittro/public_html/application/semut/default/tests/Unit/UtilsTest.php');
-
-        $output = $cfCli->output();
-        cdbg::dd($output, $exitCode);
-        $test = CQC_Testing_Model_Test::find(1);
-        $ok = false;
-
-        $lines = '';
-        $repository = CQC::manager()->testing()->repository();
-
-        cdbg::dd($repository->getAllRun());
-        $run = $repository->markTestAsRunning($test);
-        $file = $test->path . DS . $test->name;
-
-        //$this->log('RUNNING: ' . $command . ' - at ' . $test->suite->path . ' - cwd:' . getcwd(), 'comment');
-
-        $logOutput = '';
-        $executor = CQC::createExecutor();
-        $startedAt = c::now();
-        for ($times = 0; $times <= $test->suite->retries; $times++) {
-            if ($times > 0) {
-                $this->log('retrying...');
-            }
-            $cfCli = CConsole::kernel()->cfCli();
-            $exitCode = $cfCli->call('test ' . $file);
-            $lines = $cfCli->output();
-            if ($ok = $exitCode === 0) {
-                break;
-            }
-        }
-
-        $endedAt = c::now();
-        $this->log($ok ? 'OK' : 'FAILED');
-        $repository->storeTestResult($run, $test, $lines, $ok, $startedAt, $endedAt);
-        cdbg::dd($lines);
+        return c::abort(404);
     }
 
     public function poll() {

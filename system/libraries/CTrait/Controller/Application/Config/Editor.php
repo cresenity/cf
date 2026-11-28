@@ -64,6 +64,9 @@ trait CTrait_Controller_Application_Config_Editor {
     }
 
     public function edit($key = null) {
+        if (!$this->canEdit()) {
+            return c::abort(403);
+        }
         $app = CApp::instance();
         $app->addBreadcrumb($this->computeTitle(), $this->baseUri());
         $title = 'Edit ' . $key;
