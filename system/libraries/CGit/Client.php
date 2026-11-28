@@ -52,7 +52,20 @@ class CGit_Client {
         return new CGit_Repository($path, $this);
     }
 
+    /**
+     * Run a git command; an array is passed as separately escaped arguments.
+     *
+     * @param CGit_Repository $repository
+     * @param string|array    $command
+     *
+     * @return string
+     */
     public function run($repository, $command) {
+        if (is_array($command)) {
+            $command = implode(' ', array_map(function ($arg) {
+                return escapeshellarg((string) $arg);
+            }, $command));
+        }
         if (version_compare($this->getVersion(), '1.7.2', '>=')) {
             $command = '-c "color.ui"=false ' . $command;
         }

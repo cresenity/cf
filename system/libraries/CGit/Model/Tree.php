@@ -21,7 +21,7 @@ class CGit_Model_Tree extends CGit_Model_GitObject implements \RecursiveIterator
     }
 
     public function parse() {
-        $data = $this->getRepository()->getClient()->run($this->getRepository(), 'ls-tree -lz ' . $this->getHash());
+        $data = $this->getRepository()->getClient()->run($this->getRepository(), ['ls-tree', '-lz', $this->getRepository()->revision($this->getHash())]);
         $lines = explode("\0", $data);
         $files = [];
         $root = [];
@@ -38,7 +38,7 @@ class CGit_Model_Tree extends CGit_Model_GitObject implements \RecursiveIterator
                 continue;
             }
             if ('120000' == $file[0]) {
-                $show = $this->getRepository()->getClient()->run($this->getRepository(), 'show ' . $file[2]);
+                $show = $this->getRepository()->getClient()->run($this->getRepository(), ['show', $file[2]]);
                 $tree = new CGit_Model_Symlink();
                 $tree->setMode($file[0]);
                 $tree->setName($file[4]);

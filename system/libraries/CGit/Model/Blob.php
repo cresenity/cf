@@ -19,7 +19,7 @@ class CGit_Model_Blob extends CGit_Model_GitObject {
     }
 
     public function output() {
-        $data = $this->getRepository()->getClient()->run($this->getRepository(), 'show ' . $this->getHash());
+        $data = $this->getRepository()->getClient()->run($this->getRepository(), ['show', $this->getRepository()->revision($this->getHash())]);
         return $data;
     }
 

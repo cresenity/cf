@@ -41,9 +41,9 @@ class CGit_Repository {
      */
     public function create($bare = null) {
         mkdir($this->getPath());
-        $command = 'init';
+        $command = ['init'];
         if ($bare) {
-            $command .= ' --bare';
+            $command[] = '--bare';
         }
         $this->getClient()->run($this, $command);
 
@@ -56,7 +56,7 @@ class CGit_Repository {
      * @param string $key Configuration key
      */
     public function getConfig($key) {
-        $key = $this->getClient()->run($this, 'config ' . $key);
+        $key = $this->getClient()->run($this, ['config', $key]);
 
         return trim($key);
     }
@@ -68,7 +68,7 @@ class CGit_Repository {
      * @param string $value Configuration value
      */
     public function setConfig($key, $value) {
-        $this->getClient()->run($this, "config ${key} \"${value}\"");
+        $this->getClient()->run($this, ['config', $key, $value]);
 
         return $this;
     }
@@ -110,12 +110,7 @@ class CGit_Repository {
      * @param mixed $files Files to be added to the repository
      */
     public function add($files = '.') {
-        if (is_array($files)) {
-            $files = implode(' ', array_map('escapeshellarg', $files));
-        } else {
-            $files = escapeshellarg($files);
-        }
-        $this->getClient()->run($this, "add ${files}");
+        $this->getClient()->run($this, array_merge(['add', '--'], (array) $files));
 
         return $this;
     }
@@ -135,7 +130,7 @@ class CGit_Repository {
      * @param string $message Description of the changes made
      */
     public function commit($message) {
-        $this->getClient()->run($this, "commit -m \"${message}\"");
+        $this->getClient()->run($this, ['commit', '-m', $message]);
 
         return $this;
     }
@@ -146,7 +141,7 @@ class CGit_Repository {
      * @param string $branch Branch to be checked out
      */
     public function checkout($branch) {
-        $this->getClient()->run($this, "checkout ${branch}");
+        $this->getClient()->run($this, ['checkout', $this->revision($branch)]);
 
         return $this;
     }
@@ -167,12 +162,12 @@ class CGit_Repository {
      * @param string $refspec    Refspec for the push
      */
     public function push($repository = null, $refspec = null) {
-        $command = 'push';
+        $command = ['push'];
         if ($repository) {
-            $command .= " ${repository}";
+            $command[] = $this->revision($repository);
         }
         if ($refspec) {
-            $command .= " ${refspec}";
+            $command[] = $this->revision($refspec);
         }
         $this->getClient()->run($this, $command);
 
@@ -287,7 +282,7 @@ class CGit_Repository {
      * @param string $branch Branch name
      */
     public function createBranch($branch) {
-        $this->getClient()->run($this, "branch ${branch}");
+        $this->getClient()->run($this, ['branch', $this->revision($branch)]);
     }
 
     /**
@@ -297,11 +292,11 @@ class CGit_Repository {
      * @param null|mixed $message
      */
     public function createTag($tag, $message = null) {
-        $command = 'tag';
+        $command = ['tag'];
         if ($message) {
-            $command .= " -a -m '${message}'";
+            array_push($command, '-a', '-m', $message);
         }
-        $command .= " ${tag}";
+        $command[] = $this->revision($tag);
         $this->getClient()->run($this, $command);
     }
 
@@ -333,11 +328,7 @@ class CGit_Repository {
      * @return int Total number of commits
      */
     public function getTotalCommits($file = null) {
-        if (defined('PHP_WINDOWS_VERSION_BUILD')) {
-            $command = "rev-list --count --all ${file}";
-        } else {
-            $command = "rev-list --all ${file} | wc -l";
-        }
+        $command = array_merge(['rev-list', '--count', '--all'], $this->pathArgs($file));
         $commits = $this->getClient()->run($this, $command);
 
         return trim($commits);
@@ -351,10 +342,8 @@ class CGit_Repository {
      * @return array Commit log
      */
     public function getCommits($file = null) {
-        $command = 'log --pretty=format:"<item><hash>%H</hash><short_hash>%h</short_hash><tree>%T</tree><parents>%P</parents><author>%an</author><author_email>%ae</author_email><date>%at</date><commiter>%cn</commiter><commiter_email>%ce</commiter_email><commiter_date>%ct</commiter_date><message><![CDATA[%s]]></message></item>"';
-        if ($file) {
-            $command .= " ${file}";
-        }
+        $command = ['log', '--pretty=format:<item><hash>%H</hash><short_hash>%h</short_hash><tree>%T</tree><parents>%P</parents><author>%an</author><author_email>%ae</author_email><date>%at</date><commiter>%cn</commiter><commiter_email>%ce</commiter_email><commiter_date>%ct</commiter_date><message><![CDATA[%s]]></message></item>'];
+        $command = array_merge($command, $this->pathArgs($file));
         $logs = $this->getPrettyFormat($command);
         foreach ($logs as $log) {
             $commit = new CGit_Model_Commit();
@@ -377,10 +366,11 @@ class CGit_Repository {
      * @return array Commit data
      */
     public function getCommit($commitHash) {
+        $commitHash = $this->revision($commitHash);
         if (version_compare($this->getClient()->getVersion(), '1.8.4', '>=')) {
-            $logs = $this->getClient()->run($this, "show --ignore-blank-lines -w -b --pretty=format:\"<item><hash>%H</hash><short_hash>%h</short_hash><tree>%T</tree><parents>%P</parents><author>%an</author><author_email>%ae</author_email><date>%at</date><commiter>%cn</commiter><commiter_email>%ce</commiter_email><commiter_date>%ct</commiter_date><message><![CDATA[%s]]></message><body><![CDATA[%b]]></body></item>\" ${commitHash}");
+            $logs = $this->getClient()->run($this, ['show', '--ignore-blank-lines', '-w', '-b', '--pretty=format:<item><hash>%H</hash><short_hash>%h</short_hash><tree>%T</tree><parents>%P</parents><author>%an</author><author_email>%ae</author_email><date>%at</date><commiter>%cn</commiter><commiter_email>%ce</commiter_email><commiter_date>%ct</commiter_date><message><![CDATA[%s]]></message><body><![CDATA[%b]]></body></item>', $commitHash]);
         } else {
-            $logs = $this->getClient()->run($this, "show --pretty=format:\"<item><hash>%H</hash><short_hash>%h</short_hash><tree>%T</tree><parents>%P</parents><author>%an</author><author_email>%ae</author_email><date>%at</date><commiter>%cn</commiter><commiter_email>%ce</commiter_email><commiter_date>%ct</commiter_date><message><![CDATA[%s]]></message><body><![CDATA[%b]]></body></item>\" ${commitHash}");
+            $logs = $this->getClient()->run($this, ['show', '--pretty=format:<item><hash>%H</hash><short_hash>%h</short_hash><tree>%T</tree><parents>%P</parents><author>%an</author><author_email>%ae</author_email><date>%at</date><commiter>%cn</commiter><commiter_email>%ce</commiter_email><commiter_date>%ct</commiter_date><message><![CDATA[%s]]></message><body><![CDATA[%b]]></body></item>', $commitHash]);
         }
         $xmlEnd = strpos($logs, '</item>') + 7;
         $commitInfo = substr($logs, 0, $xmlEnd);
@@ -393,7 +383,7 @@ class CGit_Repository {
         $commit = new CGit_Model_Commit();
         $commit->importData($data[0]);
         if (empty($logs[1])) {
-            $logs = explode("\n", $this->getClient()->run($this, 'diff ' . $commitHash . '~1..' . $commitHash));
+            $logs = explode("\n", $this->getClient()->run($this, ['diff', $commitHash . '~1..' . $commitHash]));
         }
         $commit->setDiffs($this->readDiffLogs($logs));
 
@@ -537,7 +527,7 @@ class CGit_Repository {
      * @return string
      */
     public function getBranchTree($branch) {
-        $hash = $this->getClient()->run($this, "log --pretty=\"%T\" --max-count=1 ${branch}");
+        $hash = $this->getClient()->run($this, ['log', '--pretty=%T', '--max-count=1', $this->revision($branch)]);
         $hash = trim($hash, "\r\n ");
 
         return $hash ?: false;
@@ -577,7 +567,7 @@ class CGit_Repository {
      */
     public function getBlame($file) {
         $blame = [];
-        $logs = $this->getClient()->run($this, "blame -s ${file}");
+        $logs = $this->getClient()->run($this, array_merge(['blame', '-s'], $this->pathArgs($file)));
         $logs = explode("\n", $logs);
         $i = 0;
         $previousCommit = '';
@@ -596,6 +586,48 @@ class CGit_Repository {
         }
 
         return $blame;
+    }
+
+    /**
+     * Reject a revision that git would read as an option.
+     *
+     * @param string $revision
+     *
+     * @throws InvalidArgumentException
+     *
+     * @return string
+     */
+    public function revision($revision) {
+        $revision = (string) $revision;
+        if ($revision === '' || $revision[0] === '-' || strpbrk($revision, "\0\r\n") !== false) {
+            throw new InvalidArgumentException('Invalid git revision: ' . $revision);
+        }
+
+        return $revision;
+    }
+
+    /**
+     * Arguments for an optional path filter; an array is taken as raw arguments after a validated revision.
+     *
+     * @param null|string|array $file
+     *
+     * @return array
+     */
+    protected function pathArgs($file) {
+        if ($file === null || $file === '' || $file === []) {
+            return [];
+        }
+        if (!is_array($file)) {
+            return ['--', (string) $file];
+        }
+        $file = array_values($file);
+        $separator = array_search('--', $file, true);
+        $revisions = $separator === false ? $file : array_slice($file, 0, $separator);
+        foreach ($revisions as $revision) {
+            $this->revision($revision);
+        }
+
+        return $file;
     }
 
     /**
