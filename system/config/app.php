@@ -62,6 +62,10 @@ return [
      */
     'verify_csrf' => false,
     /**
+     * Seconds an upload ajax url rendered for a guest stays valid; 0 never expires.
+     */
+    'upload_ajax_expiration' => 86400,
+    /**
      * This value determines the "environment" your application is currently
      * running in. This may determine how you prefer to configure various
      * services the application utilizes. Override this in your application config file.

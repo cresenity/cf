@@ -66,6 +66,8 @@ class CElement_FormInput_FileAjax extends CElement_FormInput_File {
                 ->setData('withInfo', $this->withInfo);
             if (c::app()->isAuthEnabled() && c::app()->auth()->guard()->check()) {
                 $ajaxMethod->enableAuth();
+            } elseif ($expiration = (int) CF::config('app.upload_ajax_expiration', 86400)) {
+                $ajaxMethod->setExpiration(time() + $expiration);
             }
             $ajaxUrl = $ajaxMethod->makeUrl();
 

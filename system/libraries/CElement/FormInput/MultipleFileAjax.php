@@ -137,6 +137,8 @@ class CElement_FormInput_MultipleFileAjax extends CElement_FormInput {
                 ->setData('asFileAjax', $this->asFileAjax);
             if (c::app()->isAuthEnabled() && c::app()->auth()->guard()->check()) {
                 $ajaxMethod->enableAuth();
+            } elseif ($expiration = (int) CF::config('app.upload_ajax_expiration', 86400)) {
+                $ajaxMethod->setExpiration(time() + $expiration);
             }
             $ajaxUrl = $ajaxMethod->makeUrl();
 

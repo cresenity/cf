@@ -76,6 +76,8 @@ class CElement_FormInput_ImageAjax extends CElement_FormInput_Image {
                 ->setData('fileProvider', $this->fileProvider);
             if (c::app()->isAuthEnabled() && c::app()->auth()->guard()->check()) {
                 $ajaxMethod->enableAuth();
+            } elseif ($expiration = (int) CF::config('app.upload_ajax_expiration', 86400)) {
+                $ajaxMethod->setExpiration(time() + $expiration);
             }
             $ajaxUrl = $ajaxMethod->makeUrl();
 
