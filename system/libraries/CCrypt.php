@@ -5,6 +5,11 @@ if (!is_callable('random_bytes')) {
 }
 
 final class CCrypt {
+    /**
+     * Fallback key shipped in system/config/app.php; public, so never safe in production.
+     */
+    const DEFAULT_KEY = 'base64:shKObGZASSmb2lrui0DronRaSRojcXeVpKbqfNMei/o=';
+
     protected static $encrypter;
 
     /**
@@ -13,6 +18,9 @@ final class CCrypt {
     public static function encrypter() {
         if (static::$encrypter == null) {
             $key = CF::config('app.key');
+            if ($key === static::DEFAULT_KEY && CF::isProduction()) {
+                static::warnDefaultKey();
+            }
             $cipher = CF::config('app.cipher');
             static::$encrypter = new CCrypt_Encrypter(static::parseKey($key), $cipher);
             $previousKeys = CF::config('app.previous_keys', []);
@@ -42,6 +50,20 @@ final class CCrypt {
         }
 
         return $key;
+    }
+
+    /**
+     * Log once a day that production runs on the public default key.
+     *
+     * @return void
+     */
+    protected static function warnDefaultKey() {
+        try {
+            if (c::cache()->add('ccrypt:default-key-warned', 1, 86400)) {
+                CLogger::channel()->warning('APP_KEY is the public framework default; set a unique APP_KEY for ' . CF::appCode() . '.');
+            }
+        } catch (Exception $e) {
+        }
     }
 
     /**

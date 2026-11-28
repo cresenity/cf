@@ -93,8 +93,7 @@ class CDebug {
      */
     protected static function cookieKey() {
         $key = (string) CF::config('app.key');
-        // Kunci bawaan system/config/app.php publik, tanda tangannya bisa dipalsukan.
-        if ($key === '' || $key === 'base64:shKObGZASSmb2lrui0DronRaSRojcXeVpKbqfNMei/o=') {
+        if ($key === '' || $key === CCrypt::DEFAULT_KEY) {
             return null;
         }
 
