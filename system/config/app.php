@@ -54,6 +54,14 @@ return [
      */
     'previous_keys' => c::env('APP_PREVIOUS_KEYS', []),
     /**
+     * Run CHTTP_Middleware_CleanInput on $_GET, $_POST and $_COOKIE; c::request() is never cleaned.
+     */
+    'clean_input' => true,
+    /**
+     * Verify the CSRF token on every non-reading web request; exclude paths with CHTTP_Middleware_VerifyCsrfToken::except().
+     */
+    'verify_csrf' => false,
+    /**
      * This value determines the "environment" your application is currently
      * running in. This may determine how you prefer to configure various
      * services the application utilizes. Override this in your application config file.
