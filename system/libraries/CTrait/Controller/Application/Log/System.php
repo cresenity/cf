@@ -119,13 +119,13 @@ trait CTrait_Controller_Application_Log_System {
         $table->addHeaderAction()->setLabel('Download')
             ->addClass('btn-primary')
             ->setLink($this->currentUrl() . "systemTableDownload/{$year}/{$month}/{$file}");
-        $table->addColumn('time')->setLabel('Time');
-        $table->addColumn('environment')->setLabel('Environment');
+        $table->addColumn('time')->setLabel('Time')->addTransform('escape');
+        $table->addColumn('environment')->setLabel('Environment')->addTransform('escape');
         $table->addColumn('level')->setLabel('Level')->setCallback(function ($row, $value) {
-            return '<span class="badge badge-' . c::get($row, 'levelClass', 'secondary') . '">' . $value . '</span>';
+            return '<span class="badge badge-' . c::e(c::get($row, 'levelClass', 'secondary')) . '">' . c::e($value) . '</span>';
         });
         $table->addColumn('message')->setLabel('Message')->setCallback(function ($row, $value) {
-            return c::div()->addShowMore()->add($value);
+            return c::div()->addShowMore()->add(c::e($value));
         });
         $table->setDataFromClosure(function (CManager_DataProviderParameter $parameter) use ($path) {
             $errCode = 0;
