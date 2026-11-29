@@ -564,7 +564,7 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
         }
         $secure = CF::config('session.secure');
         setcookie($this->getRecallerName(), $this->recallerValue($user), [
-            'expires' => time() + 60 * 60 * 24 * 365 * 100,
+            'expires' => time() + $this->getRememberDuration() * 60,
             'path' => '/',
             'secure' => is_bool($secure) ? $secure : ($this->request !== null && $this->request->isSecure()),
             'httponly' => true,
