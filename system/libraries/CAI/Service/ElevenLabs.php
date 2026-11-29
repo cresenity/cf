@@ -1,7 +1,7 @@
 <?php
 
 /**
- * ElevenLabs REST API (https://elevenlabs.io/docs) - text-to-speech and instant voice cloning.
+ * ElevenLabs REST API (https://elevenlabs.io/docs) - text-to-speech, speech-to-text and instant voice cloning.
  * Doesn't fit CAI_ServiceAbstract's text/image shape at all (output is raw
  * audio bytes, not JSON), same reasoning CAI_Service_Fal added video() as a
  * new method beyond the abstract contract - ask()/image() both throw "not
@@ -23,6 +23,11 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
      * @var string
      */
     const DEFAULT_VOICE_ID = '21m00Tcm4TlvDq8ikWAM';
+
+    /**
+     * @var string
+     */
+    const DEFAULT_STT_MODEL = 'scribe_v1';
 
     /**
      * @var string
@@ -121,6 +126,52 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
             'content_type' => $response->header('Content-Type') ?: 'audio/mpeg',
             'characters' => mb_strlen($text),
         ];
+    }
+
+    /**
+     * Transcribe audio or video (Scribe).
+     *
+     * @param array $options audio (raw bytes) or file (local path), filename, model (default scribe_v1),
+     *                       language_code, diarize (bool), timeout (seconds, default 300)
+     *
+     * @throws CAI_Exception_ClientException
+     *
+     * @return array decoded response: text, language_code, language_probability, words
+     *
+     * @see https://elevenlabs.io/docs/api-reference/speech-to-text/convert
+     */
+    public function speechToText(array $options = []) {
+        $audio = carr::get($options, 'audio');
+        $file = carr::get($options, 'file');
+        if (($audio === null || $audio === '') && $file !== null) {
+            $audio = is_file($file) ? file_get_contents($file) : false;
+            if ($audio === false) {
+                throw new CAI_Exception_ClientException('Cannot read audio file ' . basename((string) $file));
+            }
+        }
+        if ($audio === null || $audio === '') {
+            throw new CAI_Exception_ClientException('audio cannot be empty');
+        }
+        $filename = (string) carr::get($options, 'filename', $file !== null ? basename((string) $file) : 'audio');
+
+        $form = ['model_id' => carr::get($options, 'model', self::DEFAULT_STT_MODEL)];
+        $languageCode = carr::get($options, 'language_code');
+        if ($languageCode !== null && $languageCode !== '') {
+            $form['language_code'] = $languageCode;
+        }
+        if (carr::get($options, 'diarize')) {
+            $form['diarize'] = 'true';
+        }
+
+        try {
+            $response = $this->client()->timeout((int) carr::get($options, 'timeout', 300))
+                ->attach('file', $audio, $filename)
+                ->post('https://api.elevenlabs.io/v1/speech-to-text', $form);
+        } catch (Throwable $ex) {
+            throw new CAI_Exception_ClientException('ElevenLabs request failed: ' . $ex->getMessage(), 0, $ex);
+        }
+
+        return $this->decode($response);
     }
 
     /**
