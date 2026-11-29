@@ -333,11 +333,12 @@ class CServer_Server {
     public function runCommand($command) {
         if ($this->isRemote()) {
             $output = '';
-            $this->ssh->run($command, function ($line) use (&$output) {
-                $output .= $line . PHP_EOL;
+            //callback menerima potongan paket SSH, bukan baris utuh
+            $this->ssh->run($command, function ($chunk) use (&$output) {
+                $output .= $chunk;
             });
 
-            return $output;
+            return $output . PHP_EOL;
         }
 
         $result = '';
