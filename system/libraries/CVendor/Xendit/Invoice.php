@@ -35,7 +35,8 @@ class CVendor_Xendit_Invoice extends CVendor_Xendit_Base {
     /**
      * Expire Invoice.
      *
-     * @param string $id Invoice ID
+     * @param string $id     Invoice ID
+     * @param array  $params optional headers such as for-user-id
      *
      * @throws CVendor_Xendit_Exception_ApiException
      *
@@ -58,9 +59,9 @@ class CVendor_Xendit_Invoice extends CVendor_Xendit_Base {
      *                'updated'=> string
      *                ]
      */
-    public function expireInvoice($id) {
+    public function expireInvoice($id, $params = []) {
         $url = '/invoices/' . $id . '/expire!';
 
-        return $this->request('POST', $url);
+        return $this->request('POST', $url, $params);
     }
 }
