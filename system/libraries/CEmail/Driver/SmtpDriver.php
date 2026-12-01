@@ -313,17 +313,17 @@ class CEmail_Driver_SmtpDriver extends CEmail_DriverAbstract {
             $this->debug($this->smtpSend('AUTH LOGIN', 334));
 
             // Send username
-            $this->debug($username);
-            $this->debug($this->smtpSend($username, 334));
+            $this->debug('***');
+            $this->debug($this->smtpSend($username, 334, false, true));
 
             // Send password
-            $this->debug($password);
-            $this->debug($this->smtpSend($password, 235));
+            $this->debug('***');
+            $this->debug($this->smtpSend($password, 235, false, true));
         } catch (CEmail_Exception_SmtpCommandFailureException $e) {
             // server tanpa AUTH LOGIN: coba AUTH PLAIN sebelum menyerah
             try {
                 $this->debug('AUTH PLAIN');
-                $this->debug($this->smtpSend('AUTH PLAIN ' . base64_encode("\0" . $smtpUsername . "\0" . $smtpPassword), 235));
+                $this->debug($this->smtpSend('AUTH PLAIN ' . base64_encode("\0" . $smtpUsername . "\0" . $smtpPassword), 235, false, true));
             } catch (CEmail_Exception_SmtpCommandFailureException $plainException) {
                 throw new CEmail_Exception_SmtpAuthenticationFailedException('Failed authentication: ' . $plainException->getMessage(), 0, $plainException);
             }
@@ -336,13 +336,15 @@ class CEmail_Driver_SmtpDriver extends CEmail_DriverAbstract {
      * @param string             $data         The SMTP command
      * @param string|bool|string $expecting    The expected response
      * @param bool               $returnNumber Set to true to return the status number
+     * @param bool               $sensitive    Hide the command in exception messages (credentials)
      *
      * @throws CEmail_Exception_SmtpCommandFailureException when the command failed an expecting is not set to false
      * @throws CEmail_Exception_SmtpTimeoutException        SMTP connection timed out
      *
      * @return mixed Result or result number, false when expecting is false
      */
-    protected function smtpSend($data, $expecting, $returnNumber = false) {
+    protected function smtpSend($data, $expecting, $returnNumber = false, $sensitive = false) {
+        $command = $sensitive ? '***' : $data;
         !is_array($expecting) and $expecting !== false and $expecting = [$expecting];
         stream_set_timeout($this->smtpConnection, $this->getTimeout());
         if (!fwrite($this->smtpConnection, $data . "\r\n")) {
@@ -350,7 +352,7 @@ class CEmail_Driver_SmtpDriver extends CEmail_DriverAbstract {
                 return false;
             }
 
-            throw new CEmail_Exception_SmtpCommandFailureException('Failed executing command: ' . $data);
+            throw new CEmail_Exception_SmtpCommandFailureException('Failed executing command: ' . $command);
         }
 
         $info = stream_get_meta_data($this->smtpConnection);
@@ -365,7 +367,7 @@ class CEmail_Driver_SmtpDriver extends CEmail_DriverAbstract {
         $number = (int) substr(trim($response), 0, 3);
         // Check against expected result
         if ($expecting !== false and !in_array($number, $expecting)) {
-            throw new CEmail_Exception_SmtpCommandFailureException('Got an unexpected response from host on command: [' . $data . '] expecting: ' . join(' or ', $expecting) . ' received: ' . $response);
+            throw new CEmail_Exception_SmtpCommandFailureException('Got an unexpected response from host on command: [' . $command . '] expecting: ' . join(' or ', $expecting) . ' received: ' . $response);
         }
 
         if ($returnNumber) {
