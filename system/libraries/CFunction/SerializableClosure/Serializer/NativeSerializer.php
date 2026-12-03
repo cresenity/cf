@@ -180,6 +180,9 @@ class CFunction_SerializableClosure_Serializer_NativeSerializer implements CFunc
         }
 
         $this->closure = include CFunction_SerializableClosure_Support_ClosureStream::STREAM_PROTO . '://' . $this->code['function'];
+        if (!$this->closure instanceof Closure) {
+            throw new CFunction_SerializableClosure_Exception_MissingClosureException('Serialized closure could not be restored on unserialize (got ' . gettype($this->closure) . ').');
+        }
 
         if ($this->code['this'] === $this) {
             $this->code['this'] = null;
