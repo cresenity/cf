@@ -151,17 +151,22 @@ trait CTrait_Controller_Application_QC_UnitTest {
     }
 
     public function check($className, $method = null) {
-        $cfCommand = 'qc:phpunit --class=' . $className;
-        if (strlen($method) > 0) {
-            $cfCommand .= ' --method=' . $method;
-        }
-
         $errCode = 0;
         $errMessage = '';
         $data = [];
         $output = '';
 
         try {
+            if (!array_key_exists((string) $className, CQC::manager()->unitTests())) {
+                throw new Exception('Unit test ' . c::e($className) . ' is not registered');
+            }
+            $cfCommand = 'qc:phpunit --class=' . escapeshellarg($className);
+            if (strlen((string) $method) > 0) {
+                if (!in_array($method, CQC::createUnitTestRunner($className)->getTestMethods(), true)) {
+                    throw new Exception('Unknown test method ' . c::e($method));
+                }
+                $cfCommand .= ' --method=' . escapeshellarg($method);
+            }
             $CFCli = new CApp_CFCli();
 
             $process = $CFCli->run($cfCommand);
