@@ -70,6 +70,37 @@ class CDaemon_ProcessMetrics {
     }
 
     /**
+     * Open file descriptors and the open-file limit of a pid, read from /proc only.
+     *
+     * @param int|string $pid
+     *
+     * @return null|array{used: null|int, limit: null|int}
+     */
+    public static function fdUsage($pid) {
+        if (!is_dir('/proc')) {
+            return null;
+        }
+        $pid = (int) $pid;
+        $usage = ['used' => null, 'limit' => null];
+        $fdDir = "/proc/{$pid}/fd";
+        if (is_dir($fdDir) && is_readable($fdDir)) {
+            $entries = @scandir($fdDir);
+            if ($entries !== false) {
+                $usage['used'] = count($entries) - 2;
+            }
+        }
+        $limitsFile = "/proc/{$pid}/limits";
+        if (is_readable($limitsFile)) {
+            $contents = @file_get_contents($limitsFile);
+            if ($contents && preg_match('/Max open files\s+(\d+|unlimited)/', $contents, $match)) {
+                $usage['limit'] = $match[1] === 'unlimited' ? null : (int) $match[1];
+            }
+        }
+
+        return $usage;
+    }
+
+    /**
      * Whether a Redis-registered CDaemon_Supervisor master/supervisor name
      * belongs to this host. Names are "<hostname-slug>-<token>"
      * (CDaemon_Supervisor_MasterSupervisor::name()); a supervisor's own

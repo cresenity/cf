@@ -139,4 +139,29 @@ class ProcessMetricsTest extends TestCase {
         $this->assertFalse(CDaemon_ProcessMetrics::belongsToHost('web2-e5f6', 'web'));
         $this->assertTrue(CDaemon_ProcessMetrics::belongsToHost('web-e5f6', 'web'));
     }
+
+    public function testFdUsageReadsTheCurrentProcessWithoutPs() {
+        $usage = CDaemon_ProcessMetrics::fdUsage(getmypid());
+
+        $this->assertNotNull($usage);
+        $this->assertGreaterThan(0, $usage['used']);
+        if ($usage['limit'] !== null) {
+            $this->assertGreaterThan($usage['used'], $usage['limit']);
+        }
+    }
+
+    public function testFdUsageCountsNewlyOpenedHandles() {
+        $before = CDaemon_ProcessMetrics::fdUsage(getmypid())['used'];
+        $handles = [fopen('php://temp', 'r'), fopen(__FILE__, 'r'), fopen(__FILE__, 'r')];
+        $after = CDaemon_ProcessMetrics::fdUsage(getmypid())['used'];
+        foreach ($handles as $handle) {
+            fclose($handle);
+        }
+
+        $this->assertGreaterThanOrEqual($before + 2, $after);
+    }
+
+    public function testFdUsageReturnsNullsForAPidThatDoesNotExist() {
+        $this->assertSame(['used' => null, 'limit' => null], CDaemon_ProcessMetrics::fdUsage(999999999));
+    }
 }

@@ -2,6 +2,16 @@
 
 return [
     'php_binary' => null,
+    // Periodic file descriptor sampling in each daemon's event loop, logged to the daemon log.
+    'fd_monitor' => [
+        'enabled' => true,
+        // seconds between samples (minimum 60)
+        'interval' => 300,
+        // log as error once usage reaches this share of the open-file limit
+        'warn_ratio' => 0.8,
+        // log a possible leak after this many consecutive rising samples
+        'rising_samples' => 6,
+    ],
     'supervisor' => [
         'enabled' => false,
         /*
