@@ -44,16 +44,73 @@ class CVendor_Google_Recaptcha_Http_Request implements CVendor_Google_Recaptcha_
      * @return string
      */
     protected function curl() {
-        $curl = curl_init();
-        curl_setopt_array($curl, [
-            CURLOPT_URL => $this->url,
+        list($url, $body) = $this->splitQuery();
+        $verify = static::verifyOption();
+        $options = [
+            CURLOPT_URL => $url,
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_SSL_VERIFYPEER => false,
-        ]);
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $body,
+            CURLOPT_TIMEOUT => 30,
+            CURLOPT_SSL_VERIFYPEER => $verify !== false,
+            CURLOPT_SSL_VERIFYHOST => $verify !== false ? 2 : 0,
+        ];
+        if (is_string($verify)) {
+            $options[CURLOPT_CAINFO] = $verify;
+        }
+        $curl = curl_init();
+        curl_setopt_array($curl, $options);
         $result = curl_exec($curl);
         curl_close($curl);
 
         return $result;
+    }
+
+    /**
+     * Send the request without curl, as a POST form.
+     *
+     * @return false|string
+     */
+    protected function stream() {
+        list($url, $body) = $this->splitQuery();
+        $verify = static::verifyOption();
+        $ssl = ['verify_peer' => $verify !== false, 'verify_peer_name' => $verify !== false];
+        if (is_string($verify)) {
+            $ssl['cafile'] = $verify;
+        }
+        $context = stream_context_create([
+            'http' => ['method' => 'POST', 'header' => 'Content-Type: application/x-www-form-urlencoded', 'content' => $body, 'timeout' => 30],
+            'ssl' => $ssl,
+        ]);
+
+        return @file_get_contents($url, false, $context);
+    }
+
+    /**
+     * Url without its query string, and the query string as a form body (keeps the secret out of the url).
+     *
+     * @return array{0: string, 1: string}
+     */
+    protected function splitQuery() {
+        $parts = explode('?', $this->url, 2);
+
+        return [$parts[0], isset($parts[1]) ? $parts[1] : ''];
+    }
+
+    /**
+     * TLS verification from vendor.google.recaptcha_verify: true, false, or a CA bundle path.
+     *
+     * @return bool|string
+     */
+    protected static function verifyOption() {
+        $verify = CF::config('vendor.google.recaptcha_verify', true);
+        if (is_string($verify)) {
+            $bool = filter_var($verify, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            return $bool === null ? $verify : $bool;
+        }
+
+        return $verify !== false && $verify !== 0;
     }
 
     /**
@@ -67,7 +124,7 @@ class CVendor_Google_Recaptcha_Http_Request implements CVendor_Google_Recaptcha_
     public function send($url, $curled = true) {
         $this->setUrl($url);
 
-        $result = ($this->isCurlExists() && $curled === true) ? $this->curl() : file_get_contents($this->url);
+        $result = ($this->isCurlExists() && $curled === true) ? $this->curl() : $this->stream();
 
         return $this->checkResult($result) ? $result : '{}';
     }

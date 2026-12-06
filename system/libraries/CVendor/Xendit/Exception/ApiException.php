@@ -19,12 +19,13 @@ class CVendor_Xendit_Exception_ApiException extends \Exception implements CVendo
      * @param string $code      corresponds to http status in Xendit's HTTP response
      * @param string $errorCode corresponds to error_code field in Xendit's HTTP
      *                          error
+     * @param null|\Throwable $previous
      */
-    public function __construct($message, $code, $errorCode) {
+    public function __construct($message, $code, $errorCode, $previous = null) {
         if (!$message) {
-            throw new $this('Unknown ' . get_class($this));
+            $message = 'Unknown ' . get_class($this);
         }
-        parent::__construct($message, $code);
+        parent::__construct($message, (int) $code, $previous);
         $this->errorCode = $errorCode;
     }
 }

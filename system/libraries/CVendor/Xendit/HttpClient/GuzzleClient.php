@@ -113,6 +113,9 @@ class CVendor_Xendit_HttpClient_GuzzleClient implements CVendor_Xendit_HttpClien
             }
         } catch (RequestException $e) {
             $response = $e->getResponse();
+            if ($response === null) {
+                throw new CVendor_Xendit_Exception_ApiException($e->getMessage() ?: 'Network error', 0, 'NETWORK_ERROR', $e);
+            }
             $rbody = json_decode($response->getBody()->getContents(), true);
             $rcode = $response->getStatusCode();
             $rheader = $response->getHeaders();
@@ -144,8 +147,11 @@ class CVendor_Xendit_HttpClient_GuzzleClient implements CVendor_Xendit_HttpClien
         $rbody = $response['body'];
 
         $rhttp = strval($response['code']);
-        $message = $rbody['message'];
-        $rcode = $rbody['error_code'];
+        $message = is_array($rbody) ? carr::get($rbody, 'message') : null;
+        $rcode = is_array($rbody) ? carr::get($rbody, 'error_code') : null;
+        if (!$message) {
+            $message = 'Xendit HTTP ' . $rhttp;
+        }
 
         throw new CVendor_Xendit_Exception_ApiException($message, $rhttp, $rcode);
     }
