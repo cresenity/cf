@@ -153,6 +153,28 @@ class ModelActivityTest extends TestCase {
         $this->assertSame('baru', $row['after']['name']);
         $this->assertSame('lama', $row['before']['name']);
     }
+
+    public function testPasswordColumnsAreMaskedWithoutHidden() {
+        $model = new ModelActivityTestPlainModel();
+        $model->setRawAttributes(['id' => 8, 'name' => 'a', 'password' => 'hash-lama', 'remember_token' => 'tok', 'pin_password' => 'x'], true);
+        $model->password = 'hash-baru';
+
+        $activity = CModel_Activity::instance();
+        $activity->setMessage('Ubah Sandi');
+        $activity->setListener([ModelActivityTestListener::class, 'populate']);
+        $activity->start();
+        (new CModel_Activity_Observer())->updated($model);
+        $activity->stop();
+
+        $row = ModelActivityTestListener::$calls[0][1][0];
+        foreach (['before', 'after'] as $side) {
+            $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row[$side]['password']);
+            $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row[$side]['remember_token']);
+            $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row[$side]['pin_password']);
+        }
+        $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row['changes']['password']);
+        $this->assertSame('a', $row['after']['name']);
+    }
 }
 
 class ModelActivityTestHiddenModel extends CModel {
@@ -165,4 +187,11 @@ class ModelActivityTestHiddenModel extends CModel {
      * @var array
      */
     protected $hidden = ['password'];
+}
+
+class ModelActivityTestPlainModel extends CModel {
+    /**
+     * @var string
+     */
+    protected $table = 'tabel_uji';
 }
