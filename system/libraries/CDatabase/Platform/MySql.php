@@ -132,7 +132,7 @@ class CDatabase_Platform_MySql extends CDatabase_Platform {
                    . ' SUB_PART AS Sub_Part, INDEX_TYPE AS Index_Type'
                    . ' FROM information_schema.STATISTICS WHERE TABLE_NAME = ' . $this->quoteStringLiteral($table)
                    . ' AND TABLE_SCHEMA = ' . $this->quoteStringLiteral($database)
-                   . ' ORDER BY SEQ_IN_INDEX ASC';
+                   . ' ORDER BY INDEX_NAME ASC, SEQ_IN_INDEX ASC';
         }
 
         return 'SHOW INDEX FROM ' . $table;
@@ -161,7 +161,7 @@ class CDatabase_Platform_MySql extends CDatabase_Platform {
                . 'WHERE k.TABLE_NAME = ' . $this->quoteStringLiteral($table) . ' '
                . 'AND k.TABLE_SCHEMA = ' . $this->getDatabaseNameSQL($database) . ' /*!50116 '
                . 'AND c.CONSTRAINT_SCHEMA = ' . $this->getDatabaseNameSQL($database) . ' */'
-               . 'ORDER BY k.ORDINAL_POSITION';
+               . 'ORDER BY k.CONSTRAINT_NAME, k.ORDINAL_POSITION';
     }
 
     /**
