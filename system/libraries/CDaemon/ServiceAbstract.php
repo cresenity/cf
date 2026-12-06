@@ -257,6 +257,20 @@ abstract class CDaemon_ServiceAbstract implements CDaemon_ServiceInterface {
     private $stats = [];
 
     /**
+     * Recent open file descriptor counts, oldest first.
+     *
+     * @var int[]
+     */
+    private $fdSamples = [];
+
+    /**
+     * Whether a failed file descriptor sample was already logged.
+     *
+     * @var bool
+     */
+    private $fdSampleFailureLogged = false;
+
+    /**
      * Handle for log() method,.
      *
      * @see CDaemon_ServiceAbstract::log()
@@ -402,6 +416,7 @@ abstract class CDaemon_ServiceAbstract implements CDaemon_ServiceInterface {
         $this->setLoopInterval($this->loopInterval);
         // Queue any housekeeping tasks we want performed periodically
         $this->on(self::ON_IDLE, [$this, 'statsTrim'], (empty($this->loopInterval)) ? null : ($this->loopInterval * 50)); // Throttle to about once every 50 iterations
+        $this->setupFdMonitor();
         $this->setup();
         $this->log('Application Startup Complete. Starting Event Loop.');
         $this->log('Event Loop Duration: ' . number_format($this->getLoopInterval(), 2) . ' seconds');
@@ -980,6 +995,7 @@ abstract class CDaemon_ServiceAbstract implements CDaemon_ServiceInterface {
         $out[] = 'Priority:             ' . @pcntl_getpriority();
         $out[] = 'Loop: duration, idle: ' . implode(', ', $this->statsMean()) . ' (Mean Seconds)';
         $out[] = 'Stats sample size:    ' . count($this->stats);
+        $out[] = 'Open files (recent):  ' . ($this->fdSamples ? implode(', ', array_slice($this->fdSamples, -12)) : '-');
         $this->log(implode("\n", $out));
     }
 
@@ -1393,6 +1409,62 @@ abstract class CDaemon_ServiceAbstract implements CDaemon_ServiceInterface {
         }
 
         return $list;
+    }
+
+    /**
+     * Register periodic file descriptor sampling, see daemon.fd_monitor.
+     *
+     * @return void
+     */
+    private function setupFdMonitor() {
+        if (!CF::config('daemon.fd_monitor.enabled', true)) {
+            return;
+        }
+        $interval = max(60, (int) CF::config('daemon.fd_monitor.interval', 300));
+        $this->on(self::ON_POSTEXECUTE, [$this, 'sampleFileDescriptors'], $interval);
+    }
+
+    /**
+     * Log this process's open file descriptors; error near the limit or on a steady rise.
+     *
+     * @return null|array{used: int, limit: null|int}
+     */
+    public function sampleFileDescriptors() {
+        try {
+            $usage = CDaemon_ProcessMetrics::fdUsage(getmypid());
+            if ($usage === null || $usage['used'] === null) {
+                return null;
+            }
+            $used = $usage['used'];
+            $limit = $usage['limit'];
+            $this->fdSamples[] = $used;
+            $this->fdSamples = array_slice($this->fdSamples, -100);
+
+            $message = 'Open files: ' . $used . ($limit ? ' / ' . $limit . ' (' . round($used / $limit * 100) . '%)' : '');
+            $rising = max(2, (int) CF::config('daemon.fd_monitor.rising_samples', 6));
+            $recent = array_slice($this->fdSamples, -$rising);
+            $isRising = count($recent) === $rising;
+            for ($i = 1; $isRising && $i < $rising; $i++) {
+                $isRising = $recent[$i] > $recent[$i - 1];
+            }
+
+            if ($limit && $used >= $limit * (float) CF::config('daemon.fd_monitor.warn_ratio', 0.8)) {
+                $this->error($message . ', near the open-file limit', 'fd');
+            } elseif ($isRising) {
+                $this->error($message . ', rising for ' . $rising . ' samples (' . implode(', ', $recent) . '), possible leak', 'fd');
+            } else {
+                $this->log($message, 'fd');
+            }
+
+            return $usage;
+        } catch (Throwable $e) {
+            if (!$this->fdSampleFailureLogged) {
+                $this->fdSampleFailureLogged = true;
+                $this->log('File descriptor sampling failed: ' . $e->getMessage(), 'fd');
+            }
+        }
+
+        return null;
     }
 
     /**
