@@ -124,7 +124,7 @@ abstract class CWebSocket_Handler_ApiHandlerAbstract implements HttpServerInterf
             'error' => $exception->getMessage(),
         ]));
 
-        c::tap($connection)->send(\GuzzleHttp\Psr7\str($response))->close();
+        c::tap($connection)->send(\GuzzleHttp\Psr7\Message::toString($response))->close();
     }
 
     /**
