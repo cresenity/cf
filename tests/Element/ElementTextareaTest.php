@@ -26,4 +26,14 @@ class ElementTextareaTest extends TestCase {
 
         $this->assertStringContainsString('></textarea>', $control->html());
     }
+
+    public function testCkeditorValueIsEscaped() {
+        $control = new CElement_FormInput_Textarea_CKEditor('textarea_ckeditor');
+        $control->setValue('<p>x</p></textarea><script>alert(1)</script>');
+
+        $html = $control->html();
+
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('&lt;p&gt;x&lt;/p&gt;&lt;/textarea&gt;', $html);
+    }
 }
