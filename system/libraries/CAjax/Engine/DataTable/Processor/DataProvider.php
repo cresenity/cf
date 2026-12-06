@@ -149,25 +149,30 @@ class CAjax_Engine_DataTable_Processor_DataProvider extends CAjax_Engine_DataTab
 
         // Quick Search
         $qsCondition = [];
-        if (isset($request['dttable_quick_search'])) {
+        if (isset($request['dttable_quick_search']) && is_string($request['dttable_quick_search'])) {
             $qsCondition = json_decode($request['dttable_quick_search'], true);
         }
         if (is_array($qsCondition) && count($qsCondition) > 0) {
             foreach ($qsCondition as $qsConditionKey => $qsConditionValue) {
+                if (!is_array($qsConditionValue) || !is_string(carr::get($qsConditionValue, 'name')) || !is_scalar(carr::get($qsConditionValue, 'value'))) {
+                    continue;
+                }
                 $value = $qsConditionValue['value'];
                 $transforms = carr::get($qsConditionValue, 'transforms');
-                if (strlen($transforms) > 0) {
+                if (is_string($transforms) && strlen($transforms) > 0) {
                     $transforms = json_decode($transforms, true);
                     if (is_array($transforms)) {
                         foreach ($transforms as $transforms_k => $transforms_v) {
-                            $value = CManager::transform()->call($transforms_v['func'], $value);
+                            if (is_array($transforms_v) && is_string(carr::get($transforms_v, 'func'))) {
+                                $value = CManager::transform()->call($transforms_v['func'], $value);
+                            }
                         }
                     }
                 }
 
                 $fieldName = str_replace('dt_table_qs-', '', $qsConditionValue['name']);
                 $column = $this->getColumnsByFieldName($columns, $fieldName);
-                if (!$column) {
+                if (!$column || !$column->searchable) {
                     continue;
                 }
                 if ($callback = $column->getSearchCallback()) {
@@ -192,7 +197,7 @@ class CAjax_Engine_DataTable_Processor_DataProvider extends CAjax_Engine_DataTab
         $request = $this->engine->getInput();
         $sortData = [];
         if (isset($request['iSortCol_0'])) {
-            for ($i = 0; $i < intval($request['iSortingCols']); $i++) {
+            for ($i = 0; $i < intval(carr::get($request, 'iSortingCols')); $i++) {
                 $i2 = 0;
                 if ($table->checkbox) {
                     $i2++;
@@ -200,8 +205,12 @@ class CAjax_Engine_DataTable_Processor_DataProvider extends CAjax_Engine_DataTab
                 if ($this->actionLocation() == 'first' && $this->haveRowAction()) {
                     $i2++;
                 }
-                if (carr::get($request, 'bSortable_' . intval($request['iSortCol_' . $i]), 'true') == 'true') {
-                    $column = carr::get($columns, intval($request['iSortCol_' . $i]) - $i2);
+                $sortColumnIndex = carr::get($request, 'iSortCol_' . $i);
+                if (!is_scalar($sortColumnIndex)) {
+                    continue;
+                }
+                if (carr::get($request, 'bSortable_' . intval($sortColumnIndex), 'true') == 'true') {
+                    $column = carr::get($columns, intval($sortColumnIndex) - $i2);
                     $sortDirection = strtolower((string) carr::get($request, 'sSortDir_' . $i)) === 'desc' ? 'desc' : 'asc';
                     if ($column) {
                         /** @var CElement_Component_DataTable_Column $column */
