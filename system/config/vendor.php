@@ -19,6 +19,8 @@ return [
         'recaptcha_v3_api_key' => c::env('RECAPTCHA_V3_API_KEY'),
         'recaptcha_v2_site_key' => c::env('RECAPTCHA_V2_SITE_KEY'),
         'recaptcha_v2_api_key' => c::env('RECAPTCHA_V2_API_KEY'),
+        // TLS verification for siteverify calls: true, false, or a CA bundle path.
+        'recaptcha_verify' => c::env('RECAPTCHA_SSL_VERIFY', true),
     ],
     'brevo' => [
         'api_key' => c::env('BREVO_API_KEY'),
