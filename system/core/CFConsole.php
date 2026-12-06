@@ -180,14 +180,51 @@ class CFConsole {
     }
 
     /**
+     * Commands whose --domain may name a domain that does not exist yet.
+     *
+     * @var string[]
+     */
+    public static $domainCreatingCommands = ['init'];
+
+    /**
+     * The command name given on the command line, if any.
+     *
+     * @return null|string
+     */
+    public static function cliCommandName() {
+        $argv = isset($_SERVER['argv']) && is_array($_SERVER['argv']) ? array_values($_SERVER['argv']) : [];
+        $count = count($argv);
+        for ($i = 1; $i < $count; $i++) {
+            $arg = (string) $argv[$i];
+            if ($arg === '--domain') {
+                $i++;
+
+                continue;
+            }
+            if ($arg !== '' && $arg[0] !== '-') {
+                return $arg;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * Validate the CLI domain: a given --domain must be registered for the current app, and production may require one.
      *
      * @return null|string error message
      */
     public static function domainError() {
         $domain = CF::cliDomainOption();
+        $gate = CF::isProduction() && CF::config('console.domain_required');
+        if ($domain !== null && $gate && substr($domain, -5) === '.test' && !in_array(static::cliCommandName(), static::$domainCreatingCommands, true)) {
+            return 'This server runs in production: --domain must be a real domain, not ' . $domain . '.';
+        }
         if ($domain !== null) {
             $data = CF::data($domain);
+            if (!$data && in_array(static::cliCommandName(), static::$domainCreatingCommands, true)) {
+                return null;
+            }
             if (!$data) {
                 return 'Domain ' . $domain . ' is not registered in data/domain.';
             }
@@ -198,7 +235,7 @@ class CFConsole {
 
             return null;
         }
-        if (CF::isProduction() && CF::config('console.domain_required') && substr((string) CF::domain(), -5) === '.test') {
+        if ($gate && substr((string) CF::domain(), -5) === '.test') {
             return 'This server runs in production: pass --domain=<domain> (or env CF_DOMAIN) so the command uses the real domain instead of ' . CF::domain() . '.';
         }
 
