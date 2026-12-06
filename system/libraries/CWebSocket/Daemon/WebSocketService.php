@@ -14,8 +14,21 @@ class CWebSocket_Daemon_WebSocketService extends CDaemon_ServiceAbstract {
         $options['debug'] = CF::config('app.debug');
         $options['loop'] = null;
         $this->websocketOptions = $options;
-        $process = new CWebSocket_Process_StartServer($this->websocketOptions, new CDaemon_Output());
+        $this->runWebSocketServer($this->websocketOptions);
+    }
+
+    /**
+     * Run the websocket server until its event loop stops, then let the daemon exit.
+     *
+     * @param array $options
+     *
+     * @return void
+     */
+    protected function runWebSocketServer(array $options) {
+        $process = new CWebSocket_Process_StartServer($options, new CDaemon_Output());
         $process->start();
+        // The event loop replaces the daemon's SIGTERM handler, so a stopped loop means shutdown.
+        $this->shutdown = true;
     }
 
     public function execute() {
