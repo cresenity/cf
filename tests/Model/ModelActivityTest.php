@@ -132,4 +132,66 @@ class ModelActivityTest extends TestCase {
         $activity->stop();
         $this->assertFalse((bool) $activity->isStarted());
     }
+
+    public function testHiddenAttributesAreMaskedInTheLog() {
+        $model = new ModelActivityTestHiddenModel();
+        $model->setRawAttributes(['id' => 7, 'name' => 'lama', 'password' => 'hash-lama'], true);
+        $model->name = 'baru';
+        $model->password = 'hash-baru';
+
+        $activity = CModel_Activity::instance();
+        $activity->setMessage('Ubah Sandi');
+        $activity->setListener([ModelActivityTestListener::class, 'populate']);
+        $activity->start();
+        (new CModel_Activity_Observer())->updated($model);
+        $activity->stop();
+
+        $row = ModelActivityTestListener::$calls[0][1][0];
+        $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row['before']['password']);
+        $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row['after']['password']);
+        $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row['changes']['password'], 'perubahan sandi tetap tercatat, nilainya tidak');
+        $this->assertSame('baru', $row['after']['name']);
+        $this->assertSame('lama', $row['before']['name']);
+    }
+
+    public function testPasswordColumnsAreMaskedWithoutHidden() {
+        $model = new ModelActivityTestPlainModel();
+        $model->setRawAttributes(['id' => 8, 'name' => 'a', 'password' => 'hash-lama', 'remember_token' => 'tok', 'pin_password' => 'x'], true);
+        $model->password = 'hash-baru';
+
+        $activity = CModel_Activity::instance();
+        $activity->setMessage('Ubah Sandi');
+        $activity->setListener([ModelActivityTestListener::class, 'populate']);
+        $activity->start();
+        (new CModel_Activity_Observer())->updated($model);
+        $activity->stop();
+
+        $row = ModelActivityTestListener::$calls[0][1][0];
+        foreach (['before', 'after'] as $side) {
+            $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row[$side]['password']);
+            $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row[$side]['remember_token']);
+            $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row[$side]['pin_password']);
+        }
+        $this->assertSame(CModel_Activity_Observer::HIDDEN_VALUE, $row['changes']['password']);
+        $this->assertSame('a', $row['after']['name']);
+    }
+}
+
+class ModelActivityTestHiddenModel extends CModel {
+    /**
+     * @var string
+     */
+    protected $table = 'tabel_uji';
+
+    /**
+     * @var array
+     */
+    protected $hidden = ['password'];
+}
+
+class ModelActivityTestPlainModel extends CModel {
+    /**
+     * @var string
+     */
+    protected $table = 'tabel_uji';
 }

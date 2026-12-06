@@ -750,6 +750,10 @@ final class CF {
      * @return string
      */
     public static function cliDomain() {
+        $option = static::cliDomainOption();
+        if ($option !== null) {
+            return $option;
+        }
         $domain = null;
         if (static::cliAppCode()) {
             $domain = static::cliAppCode() . '.test';
@@ -763,6 +767,38 @@ final class CF {
         }
 
         return $domain;
+    }
+
+    /**
+     * Domain given to phpcf via `--domain=<domain>` (or `--domain <domain>`), falling back to env CF_DOMAIN.
+     *
+     * @return null|string
+     */
+    public static function cliDomainOption() {
+        if (!static::isCFCli()) {
+            return null;
+        }
+        $argv = isset($_SERVER['argv']) && is_array($_SERVER['argv']) ? array_values($_SERVER['argv']) : [];
+        $count = count($argv);
+        for ($i = 1; $i < $count; $i++) {
+            $arg = (string) $argv[$i];
+            if ($arg === '--') {
+                break;
+            }
+            if (strpos($arg, '--domain=') === 0) {
+                $value = substr($arg, strlen('--domain='));
+            } elseif ($arg === '--domain' && isset($argv[$i + 1])) {
+                $value = (string) $argv[$i + 1];
+            } else {
+                continue;
+            }
+            $value = strtolower(trim($value));
+
+            return $value !== '' ? $value : null;
+        }
+        $env = getenv('CF_DOMAIN');
+
+        return is_string($env) && trim($env) !== '' ? strtolower(trim($env)) : null;
     }
 
     /**
@@ -816,6 +852,10 @@ final class CF {
         }
         if (static::isCli() || static::isCFCli()) {
             // Command line requires a bit of hacking
+            $option = static::cliDomainOption();
+            if ($option !== null) {
+                return $option;
+            }
             if (defined('CFCLI_APPCODE')) {
                 return constant('CFCLI_APPCODE') . '.test';
             }

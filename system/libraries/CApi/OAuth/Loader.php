@@ -99,7 +99,7 @@ class CApi_OAuth_Loader {
             $this->getBridgeAccessTokenRepository(),
             $this->getBridgeScopeRepository(),
             $this->makeCryptKey('private'),
-            CCrypt::encrypter()->getKey(),
+            $this->encryptionKey(),
             $this->oauth->authorizationServerResponseType
         );
     }
@@ -292,6 +292,20 @@ class CApi_OAuth_Loader {
      *
      * @return \League\OAuth2\Server\CryptKey
      */
+    /**
+     * Key encrypting auth codes and refresh tokens: `api.groups.<group>.oauth.encryption_key`, else app.key.
+     *
+     * @return string
+     */
+    protected function encryptionKey() {
+        $key = (string) CF::config('api.groups.' . $this->apiGroup . '.oauth.encryption_key');
+        if ($key === '') {
+            return CCrypt::encrypter()->getKey();
+        }
+
+        return cstr::startsWith($key, 'base64:') ? base64_decode(cstr::after($key, 'base64:')) : $key;
+    }
+
     protected function makeCryptKey($type) {
         $key = str_replace('\\n', "\n", CF::config('api.groups.' . $this->apiGroup . '.oauth.' . $type . '_key') ?: '');
 

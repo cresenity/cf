@@ -359,7 +359,7 @@ class CModel_Relation_MorphTo extends CModel_Relation_BelongsTo {
             }
 
             return $result;
-        } catch (BadMethodCallException $e) {
+        } catch (BadMethodCallException|CModel_Exception_RelationNotFoundException $e) {
             // If we tried to call a method that does not exist on the parent Builder instance,
             // we'll assume that we want to call a query macro (e.g. withTrashed) that only
             // exists on related models. We will just store the call and replay it later.

@@ -17,6 +17,13 @@ class CValidation_Validator implements CValidation_Contract_ValidatorInterface {
     public $customMessages = [];
 
     /**
+     * Callback deciding whether a scientific-notation exponent is allowed.
+     *
+     * @var null|callable
+     */
+    protected $ensureExponentWithinAllowedRangeUsing;
+
+    /**
      * The array of fallback error messages.
      *
      * @var array
@@ -1276,6 +1283,19 @@ class CValidation_Validator implements CValidation_Contract_ValidatorInterface {
         return is_array($data = c::get($this->data, $attribute))
             ? new CBase_Fluent($data)
             : $data;
+    }
+
+    /**
+     * Use the given callback to decide whether a numeric exponent is within the allowed range.
+     *
+     * @param null|callable $callback receives ($exponent, $attribute, $value) and returns bool
+     *
+     * @return $this
+     */
+    public function ensureExponentWithinAllowedRangeUsing($callback) {
+        $this->ensureExponentWithinAllowedRangeUsing = $callback;
+
+        return $this;
     }
 
     /**

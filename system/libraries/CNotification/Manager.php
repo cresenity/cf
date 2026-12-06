@@ -91,7 +91,7 @@ class CNotification_Manager {
                 $channelObject = new $channelClass($config);
                 $this->registerChannel($channel, $channelObject);
             } else {
-                throw new Exception('Channel ' . $channel . ' is not available');
+                throw new CNotification_Exception_ChannelNotFoundException('Channel ' . $channel . ' is not available');
             }
         }
 
@@ -121,6 +121,9 @@ class CNotification_Manager {
     public function createMessage($vendor, $config = [], $data = []) {
         $vendorClass = $this->toMessageClass($vendor);
         $className = 'CNotification_Message_' . $vendorClass;
+        if (!class_exists($className)) {
+            throw new CNotification_Exception_VendorNotFoundException('Notification vendor ' . $vendor . ' is not available');
+        }
 
         return new $className($config, $data);
     }

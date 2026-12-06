@@ -172,6 +172,6 @@ class HttpKernelTerminateTest extends TestCase {
     }
 
     public function testMiddlewareManagerDeclaresItsRouteMiddlewareAndPriorityLists() {
-        $this->assertSame([], CMiddleware::manager()->getRouteMiddleware());
+        $this->assertSame(['throttle' => CHTTP_Middleware_ThrottleRequest::class], CMiddleware::manager()->getRouteMiddleware());
     }
 }

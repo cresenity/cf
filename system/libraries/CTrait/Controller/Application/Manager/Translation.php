@@ -95,6 +95,13 @@ trait CTrait_Controller_Application_Manager_Translation {
         $translationKey = $request->get('translationKey');
         $group = $request->get('group');
         $value = $request->get('value') ?: '';
+        if (!is_string($language) || !is_string($group)
+            || !preg_match('/^[A-Za-z0-9_-]+$/', $language)
+            || !preg_match('#^([A-Za-z0-9_-]+::)?[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$#', $group)
+            || !$this->canEdit($language, $group)
+        ) {
+            return CApp_Base::toJsonResponse(1, 'Invalid language or group', $data);
+        }
         if ($errCode == 0) {
             if (!CApp::isAjax()) {
                 $errCode++;

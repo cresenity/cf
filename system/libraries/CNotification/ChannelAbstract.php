@@ -155,7 +155,7 @@ abstract class CNotification_ChannelAbstract implements CNotification_ChannelInt
 
                 $logNotificationModel->vendor_response = $vendorResponse;
             } catch (Exception $ex) {
-                $errorMessage = '[' . get_class($ex) . '] ' . $ex->getMessage() . ':' . $ex->getTraceAsString();
+                $errorMessage = cstr::limit('[' . get_class($ex) . '] ' . $ex->getMessage() . ':' . $ex->getTraceAsString(), 4000);
             }
 
             if ($errorMessage !== null) {
@@ -198,7 +198,7 @@ abstract class CNotification_ChannelAbstract implements CNotification_ChannelInt
 
         $orgId = $options->pull('orgId');
 
-        if (strlen($orgId) == 0) {
+        if (strlen((string) $orgId) == 0) {
             $orgId = CApp_Base::orgId();
         }
 

@@ -22,10 +22,26 @@ class CVendor_Xendit_HttpClient_GuzzleClient implements CVendor_Xendit_HttpClien
         $this->http = new Guzzle(
             [
                 'base_uri' => $this->baseUri,
-                'verify' => false,
+                'verify' => static::verifyOption(),
                 'timeout' => 60
             ]
         );
+    }
+
+    /**
+     * TLS verification option for Guzzle: true, false, or a CA bundle path from vendor.xendit.verify.
+     *
+     * @return bool|string
+     */
+    protected static function verifyOption() {
+        $verify = CF::config('vendor.xendit.verify', true);
+        if (is_string($verify)) {
+            $bool = filter_var($verify, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+
+            return $bool === null ? $verify : $bool;
+        }
+
+        return $verify !== false && $verify !== 0;
     }
 
     /**

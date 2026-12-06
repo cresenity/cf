@@ -169,7 +169,14 @@ class CHTTP_FormRequest extends CHTTP_Request implements CValidation_ValidatesWh
      */
     protected function passesAuthorization() {
         if (method_exists($this, 'authorize')) {
-            return $this->container->call([$this, 'authorize']);
+            $result = $this->container->call([$this, 'authorize']);
+            if ($result instanceof CAuth_Access_Response) {
+                $result->authorize();
+
+                return true;
+            }
+
+            return $result;
         }
 
         return false;

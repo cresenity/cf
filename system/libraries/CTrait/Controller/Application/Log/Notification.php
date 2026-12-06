@@ -21,9 +21,9 @@ trait CTrait_Controller_Application_Log_Notification {
 
                 return $action;
             });
-        $table->addColumn('vendor')->setLabel('Vendor');
-        $table->addColumn('channel')->setLabel('Channel');
-        $table->addColumn('message_class')->setLabel('Message Class');
+        $table->addColumn('vendor')->setLabel('Vendor')->addTransform('escape');
+        $table->addColumn('channel')->setLabel('Channel')->addTransform('escape');
+        $table->addColumn('message_class')->setLabel('Message Class')->addTransform('escape');
         $table->addColumn('error')->setLabel('Status')->setCallback(function ($row, $value) {
             if ($value == null) {
                 return 'SUCCESS';
@@ -31,8 +31,8 @@ trait CTrait_Controller_Application_Log_Notification {
 
             return 'ERROR';
         });
-        $table->addColumn('recipient')->setLabel('Recipient');
-        $table->addColumn('createdby')->setLabel('Created By');
+        $table->addColumn('recipient')->setLabel('Recipient')->addTransform('escape');
+        $table->addColumn('createdby')->setLabel('Created By')->addTransform('escape');
         $table->addColumn('created')->setLabel('Created');
 
         return $app;
@@ -58,43 +58,43 @@ trait CTrait_Controller_Application_Log_Notification {
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('ID')
             ->addDiv()
-            ->add($logNotificationModel->log_notification_id);
+            ->add(c::e($logNotificationModel->log_notification_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Channel')
             ->addDiv()
-            ->add($logNotificationModel->channel);
+            ->add(c::e($logNotificationModel->channel));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Vendor')
             ->addDiv()
-            ->add($logNotificationModel->vendor);
+            ->add(c::e($logNotificationModel->vendor));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Recipient')
             ->addDiv()
-            ->add($logNotificationModel->recipient);
+            ->add(c::e($logNotificationModel->recipient));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Session Id')
             ->addDiv()
-            ->add($logNotificationModel->session_id);
+            ->add(c::e($logNotificationModel->session_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Ref ID')
             ->addDiv()
-            ->add($logNotificationModel->ref_id);
+            ->add(c::e($logNotificationModel->ref_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Ref Type')
             ->addDiv()
-            ->add($logNotificationModel->ref_type);
+            ->add(c::e($logNotificationModel->ref_type));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Message Class')
             ->addDiv()
-            ->add($logNotificationModel->message_class);
+            ->add(c::e($logNotificationModel->message_class));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Member ID')
             ->addDiv()
-            ->add($logNotificationModel->member_id);
+            ->add(c::e($logNotificationModel->member_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Member Type')
             ->addDiv()
-            ->add($logNotificationModel->member_type);
+            ->add(c::e($logNotificationModel->member_type));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Is Read')
             ->addDiv()
@@ -102,13 +102,14 @@ trait CTrait_Controller_Application_Log_Notification {
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Subject')
             ->addDiv()
-            ->add($logNotificationModel->subject);
+            ->add(c::e($logNotificationModel->subject));
 
         $widget = $app->addWidget();
         $widget->setTitle('Message');
         $widget->setNoPadding();
         $widget->addClass('mb-3');
         $widget->addIframe()->setSrc($this->controllerUrl() . 'iframe/' . $logNotificationId)
+            ->setAttr('sandbox', '')
             ->customCss('width', '100%')
             ->customCss('border', 'none')
             ->customCss('height', '500px');
@@ -116,7 +117,7 @@ trait CTrait_Controller_Application_Log_Notification {
         if ($logNotificationModel->error) {
             $widget = $app->addWidget();
             $widget->setTitle('Error');
-            $widget->addPre()->add($logNotificationModel->error);
+            $widget->addPre()->add(c::e($logNotificationModel->error));
         }
 
         return $app;
@@ -141,10 +142,12 @@ trait CTrait_Controller_Application_Log_Notification {
                 </style>
             HTML;
 
-            $message = nl2br($message);
+            $message = nl2br(c::e($message));
             $message = $style . $message;
         }
 
-        return c::response($message);
+        return c::response($message)
+            ->header('Content-Security-Policy', 'sandbox; script-src \'none\'; object-src \'none\'; base-uri \'none\'')
+            ->header('X-Content-Type-Options', 'nosniff');
     }
 }

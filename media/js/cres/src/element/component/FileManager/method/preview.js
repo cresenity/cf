@@ -26,7 +26,7 @@ export function previewMethod(items) {
         }
 
         carouselItem.find('.carousel-label').attr('target', '_blank').attr('href', item.url)
-            .append(item.name)
+            .append(document.createTextNode(item.name))
             .append($('<i class="fas fa-external-link-alt ml-2"></i>'));
         carousel.children('.carousel-inner').append(carouselItem);
         let carouselIndicator = indicatorTemplate.clone()

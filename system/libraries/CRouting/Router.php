@@ -130,7 +130,7 @@ class CRouting_Router {
         $this->events = CEvent::dispatcher();
         $this->routes = new CRouting_RouteCollection();
         $this->container = CContainer::getInstance();
-        $this->middleware = CMiddleware::middleware();
+        $this->middleware = array_merge(CMiddleware::middleware(), CMiddleware::manager()->getRouteMiddleware());
     }
 
     /**

@@ -484,7 +484,7 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
             $str = carr::get($val, 1); //matches str without bracket {}
             $bracketStr = carr::get($val, 0); //matches str with bracket {}
             if (strlen($str) > 0) {
-                $template = str_replace($bracketStr, "'+item." . $str . "+'", $template);
+                $template = str_replace($bracketStr, "'+String(item." . $str . ").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')+'", $template);
             }
         }
 
@@ -632,23 +632,26 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
                     }
                     if ($strSelection instanceof CRenderable) {
                         $strSelection = $strSelection->html();
+                        $selectionIsHtml = true;
                     } else {
                         $strSelection = c::value($strSelection);
+                        $selectionIsHtml = c::isHtml((string) $strSelection);
                         $strSelection = str_replace("'", "\'", $strSelection);
                         preg_match_all("/{([\w]*)}/", $strSelection, $matches, PREG_SET_ORDER);
 
                         foreach ($matches as $val) {
                             $str = $val[1]; //matches str without bracket {}
                             $bStr = $val[0]; //matches str with bracket {}
+                            $dataVal = carr::get($row, $str);
 
-                            $strSelection = str_replace($bStr, carr::get($row, $str), $strSelection);
+                            $strSelection = str_replace($bStr, $selectionIsHtml ? c::e($dataVal) : $dataVal, $strSelection);
                         }
                     }
 
                     $selectedValue = carr::get($row, $this->keyField, carr::get($row, 'id'));
                     //$valueTemp = is_array($this->value) ? $this->value[$index] : $this->value;
 
-                    $html->appendln('<option data-multiple="' . ($this->multiple ? '1' : '0') . '" value="' . $selectedValue . '" data-content="' . c::e($strSelection) . '" selected="selected" >' . $strSelection . '</option>');
+                    $html->appendln('<option data-multiple="' . ($this->multiple ? '1' : '0') . '" value="' . $selectedValue . '" data-content="' . c::e($strSelection) . '"' . ($selectionIsHtml ? ' data-content-html="1"' : '') . ' selected="selected" >' . ($selectionIsHtml ? $strSelection : c::e($strSelection)) . '</option>');
                 }
             }
         }
@@ -724,7 +727,7 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
         if (strlen($strSelection) == 0) {
             $searchFieldText = c::value(carr::first($this->searchField));
             if (strlen($searchFieldText) > 0) {
-                $strSelection = "'+item." . $searchFieldText . "+'";
+                $strSelection = "'+String(item." . $searchFieldText . ").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')+'";
             }
         }
 
@@ -734,7 +737,7 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
             if (strlen($strResult) == 0) {
                 $searchFieldText = c::value(carr::first($this->searchField));
                 if (strlen($searchFieldText) > 0) {
-                    $strResult = "'+item." . $searchFieldText . "+'";
+                    $strResult = "'+String(item." . $searchFieldText . ").replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\"/g,'&quot;')+'";
                 }
             }
             $strResult = preg_replace("/[\r\n]+/", '', $strResult);
@@ -861,8 +864,8 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
                             let dataContent = $(item.element).attr('data-content');
 
                             if(dataContent) {
-                                if(/<\/?[a-z][\s\S]*>/i.test(dataContent)) {
-                                    return $(dataContent);
+                                if($(item.element).attr('data-content-html') === '1') {
+                                    return $('<div>' + dataContent + '</div>');
                                 }
                                 return dataContent;
                             }
@@ -870,8 +873,8 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
                             let dataContent = $(item.element).attr('data-content');
 
                             if(dataContent) {
-                                if(/<\/?[a-z][\s\S]*>/i.test(dataContent)) {
-                                    return $(dataContent);
+                                if($(item.element).attr('data-content-html') === '1') {
+                                    return $('<div>' + dataContent + '</div>');
                                 }
                                 return dataContent;
                             }

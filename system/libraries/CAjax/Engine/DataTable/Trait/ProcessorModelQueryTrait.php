@@ -60,7 +60,18 @@ trait CAjax_Engine_DataTable_Trait_ProcessorModelQueryTrait {
                     }
                 }
 
-                $fieldName = str_replace('dt_table_qs-', '', $qs_cond_v['name']);
+                $fieldName = str_replace('dt_table_qs-', '', (string) carr::get($qs_cond_v, 'name'));
+                $isColumn = false;
+                foreach ($columns as $qsColumn) {
+                    if ((string) $qsColumn->getFieldname() === $fieldName) {
+                        $isColumn = true;
+
+                        break;
+                    }
+                }
+                if (!$isColumn || $fieldName === '') {
+                    continue;
+                }
                 if (strpos($fieldName, '.') !== false) {
                     $fields = explode('.', $fieldName);
 
@@ -92,7 +103,7 @@ trait CAjax_Engine_DataTable_Trait_ProcessorModelQueryTrait {
                 }
                 if ($request['bSortable_' . intval($request['iSortCol_' . $i])] == 'true') {
                     $column = carr::get($columns, intval($request['iSortCol_' . $i]) - $i2);
-                    $sortDirection = $request['sSortDir_' . $i];
+                    $sortDirection = strtolower((string) carr::get($request, 'sSortDir_' . $i)) === 'desc' ? 'desc' : 'asc';
                     if ($column) {
                         $fieldName = $column->getFieldname();
                         if (strpos($fieldName, '.') !== false) {

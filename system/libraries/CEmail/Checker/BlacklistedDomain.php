@@ -7,7 +7,7 @@ class CEmail_Checker_BlacklistedDomain implements \IteratorAggregate, \Countable
 
     public function __construct() {
         $this->domains = CEmail_Helper::parseLines(file_get_contents(
-            DOCROOT . 'system' . DS . 'data' . 'email' . DS . 'blacklist.txt'
+            DOCROOT . 'system' . DS . 'data' . DS . 'email' . DS . 'blacklist.txt'
         ));
     }
 

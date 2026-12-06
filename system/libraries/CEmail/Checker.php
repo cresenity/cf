@@ -2,6 +2,11 @@
 
 class CEmail_Checker {
     /**
+     * @var CEmail_Contract_CheckerAdapterInterface
+     */
+    protected $adapter;
+
+    /**
      * @param AdapterInterface $adapter Checker adapter
      */
     public function __construct(?CEmail_Contract_CheckerAdapterInterface $adapter = null) {
@@ -26,6 +31,6 @@ class CEmail_Checker {
             return false;
         }
 
-        return !$this->adapter->isThrowawayDomain($domain);
+        return !$this->adapter->isBlacklistedDomain($domain);
     }
 }

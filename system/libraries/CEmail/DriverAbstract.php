@@ -46,9 +46,9 @@ abstract class CEmail_DriverAbstract implements CEmail_DriverInterface {
      */
     public static function formatAddress($recipient) {
         if (!is_array($recipient)) {
-            return (string) $recipient;
+            return static::cleanEmail($recipient);
         }
-        $email = (string) carr::get($recipient, 'email');
+        $email = static::cleanEmail(carr::get($recipient, 'email'));
         $name = trim((string) carr::get($recipient, 'name'));
         if ($name === '') {
             return $email;
@@ -63,6 +63,17 @@ abstract class CEmail_DriverAbstract implements CEmail_DriverInterface {
     }
 
     /**
+     * Strip CR, LF and NUL so an address cannot inject headers or SMTP commands.
+     *
+     * @param mixed $email
+     *
+     * @return string
+     */
+    protected static function cleanEmail($email) {
+        return str_replace(["\r", "\n", "\0"], '', (string) $email);
+    }
+
+    /**
      * Daftar alamat email saja (tanpa nama), untuk RCPT TO / envelope.
      *
      * @param array $items
@@ -71,7 +82,7 @@ abstract class CEmail_DriverAbstract implements CEmail_DriverInterface {
      */
     public static function emailAddresses(array $items) {
         return array_values(array_filter(array_map(function ($item) {
-            return is_array($item) ? (string) carr::get($item, 'email') : (string) $item;
+            return static::cleanEmail(is_array($item) ? carr::get($item, 'email') : $item);
         }, static::arrayAddresses($items)), 'strlen'));
     }
 

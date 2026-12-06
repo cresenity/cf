@@ -21,15 +21,15 @@ trait CTrait_Controller_Application_Log_Activity {
 
                 return $action;
             });
-        $table->addColumn('description')->setLabel('Description');
-        $table->addColumn('createdby')->setLabel('By');
-        $table->addColumn('platform')->setLabel('Platform');
+        $table->addColumn('description')->setLabel('Description')->addTransform('escape');
+        $table->addColumn('createdby')->setLabel('By')->addTransform('escape');
+        $table->addColumn('platform')->setLabel('Platform')->addTransform('escape');
         $table->addColumn('browser')->setLabel('Browser')->setCallback(function ($row, $val) {
             $version = carr::get($row, 'browser_version');
 
-            return $val . ' (' . $version . ')';
+            return c::e($val . ' (' . $version . ')');
         });
-        $table->addColumn('uri')->setLabel('URI');
+        $table->addColumn('uri')->setLabel('URI')->addTransform('escape');
         $table->addColumn('activity_date')->setLabel('Time');
 
         return $app;
@@ -56,67 +56,67 @@ trait CTrait_Controller_Application_Log_Activity {
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('ID')
             ->addDiv()
-            ->add($logActivityModel->log_activity_id);
+            ->add(c::e($logActivityModel->log_activity_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Description')
             ->addDiv()
-            ->add($logActivityModel->description);
+            ->add(c::e($logActivityModel->description));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('User Id')
             ->addDiv()
-            ->add($logActivityModel->user_id);
+            ->add(c::e($logActivityModel->user_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('App Id')
             ->addDiv()
-            ->add($logActivityModel->app_id);
+            ->add(c::e($logActivityModel->app_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Session Id')
             ->addDiv()
-            ->add($logActivityModel->session_id);
+            ->add(c::e($logActivityModel->session_id));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Remote Address')
             ->addDiv()
-            ->add($logActivityModel->remote_addr);
+            ->add(c::e($logActivityModel->remote_addr));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('User Agent')
             ->addDiv()
-            ->add($logActivityModel->user_agent);
+            ->add(c::e($logActivityModel->user_agent));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Platform')
             ->addDiv()
-            ->add($logActivityModel->platform);
+            ->add(c::e($logActivityModel->platform));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Browser')
             ->addDiv()
-            ->add($logActivityModel->browser . ' (' . $logActivityModel->browser_version . ')');
+            ->add(c::e($logActivityModel->browser . ' (' . $logActivityModel->browser_version . ')'));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Uri')
             ->addDiv()
-            ->add($logActivityModel->uri);
+            ->add(c::e($logActivityModel->uri));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Routed Uri')
             ->addDiv()
-            ->add($logActivityModel->routed_uri);
+            ->add(c::e($logActivityModel->routed_uri));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Controller')
             ->addDiv()
-            ->add($logActivityModel->controller);
+            ->add(c::e($logActivityModel->controller));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Method')
             ->addDiv()
-            ->add($logActivityModel->method);
+            ->add(c::e($logActivityModel->method));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Query String')
             ->addDiv()
-            ->add($logActivityModel->query_string);
+            ->add(c::e($logActivityModel->query_string));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Nav')
             ->addDiv()
-            ->add($logActivityModel->nav);
+            ->add(c::e($logActivityModel->nav));
         $divRow->addDiv()->addClass('col-md-4')->addField()
             ->setLabel('Nav Label')
             ->addDiv()
-            ->add($logActivityModel->nav_label);
+            ->add(c::e($logActivityModel->nav_label));
 
         $originalData = $logActivityModel->data;
         $data = $originalData;
@@ -127,7 +127,7 @@ trait CTrait_Controller_Application_Log_Activity {
             $divRow->addDiv()->addClass('col-md-4')->addField()
                 ->setLabel('Data')
                 ->addDiv()
-                ->add($originalData);
+                ->add(c::e($originalData));
         } else {
             //display the data
             $dataDiv = $divRow->addDiv()->addClass('col-md-12');
@@ -161,14 +161,14 @@ trait CTrait_Controller_Application_Log_Activity {
                 $keyBadge = ' <span class="badge badge-success">' . c::e($key) . '</span>';
                 $typeBadge = ' <span class="badge badge-info">' . c::e($type) . '</span>';
                 $widgetData = $dataDiv->addWidget();
-                $widgetData->setTitle($table . $keyBadge . $typeBadge, false);
+                $widgetData->setTitle(c::e($table) . $keyBadge . $typeBadge, false);
                 $widgetData->setNoPadding()->addClass('mb-3');
                 $widgetData->setIcon('ti ti-layers');
                 $tableData = $widgetData->addTable();
                 $tableData->setDataFromArray($changedData)->setApplyDataTable(false)->setAjax(false);
-                $tableData->addColumn('key')->setLabel('Field');
-                $tableData->addColumn('before')->setLabel('Before')->addTransform('showMore:50');
-                $tableData->addColumn('after')->setLabel('After')->addTransform('showMore:50');
+                $tableData->addColumn('key')->setLabel('Field')->addTransform('escape');
+                $tableData->addColumn('before')->setLabel('Before')->addTransform('escape|showMore:50');
+                $tableData->addColumn('after')->setLabel('After')->addTransform('escape|showMore:50');
                 $tableData->addColumn('isChanged')->setLabel('Changed')->setCallback(function ($row, $val) {
                     return  $val ? '<span class="badge badge-success">' . 'YES' . '</span>' : '<span class="badge badge-danger">' . 'NO' . '</span>';
                 });

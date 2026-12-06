@@ -24,6 +24,12 @@ if ($path === '') {
     exit(0);
 }
 
+// Devcloud-managed files only exist inside this framework's docroot.
+$root = realpath(dirname(__DIR__, 4));
+if ($root === false || strpos($path, $root . DIRECTORY_SEPARATOR) !== 0) {
+    exit(0);
+}
+
 $base = basename($path);
 $reason = null;
 

@@ -49,7 +49,7 @@ class CTrader_ModuleAbstract {
             /* when measuring distance between parts of candles or width of gaps "equal" means "<= 5% of the average of the 5 previous candles' high-low range" */
             new CTrader_CandleSetting(CTrader_CandleSetting::TYPE_EQUAL, CTrader_CandleSetting::RANGE_TYPE_HIGH_LOW, 5, 0.05),
         ];
-        static::$unstablePeriod = \array_pad([], CTrader_Enum_UnstablePeriodFunctionID::ALL, 0);
+        static::$unstablePeriod = \array_pad([], CTrader_Enum_UnstablePeriodFunctionID::COUNT, 0);
     }
 
     /**
@@ -57,6 +57,61 @@ class CTrader_ModuleAbstract {
      */
     protected static function double(int $size) {
         return \array_pad([], $size, 0.);
+    }
+
+    /**
+     * Rentang candle ke-$i menurut jenis rentang pengaturan candle $setting.
+     *
+     * @param int $setting
+     * @param int $i
+     *
+     * @return float
+     */
+    protected static function candleRange($setting, $i, array $inOpen, array $inHigh, array $inLow, array $inClose) {
+        $rangeType = static::$candleSettings[$setting]->rangeType;
+        if ($rangeType == CTrader_CandleSetting::RANGE_TYPE_REAL_BODY) {
+            return abs((float) $inClose[$i] - (float) $inOpen[$i]);
+        }
+        if ($rangeType == CTrader_CandleSetting::RANGE_TYPE_HIGH_LOW) {
+            return (float) $inHigh[$i] - (float) $inLow[$i];
+        }
+        if ($rangeType == CTrader_CandleSetting::RANGE_TYPE_SHADOWS) {
+            $upper = (float) $inHigh[$i] - ($inClose[$i] >= $inOpen[$i] ? (float) $inClose[$i] : (float) $inOpen[$i]);
+            $lower = ($inClose[$i] >= $inOpen[$i] ? (float) $inOpen[$i] : (float) $inClose[$i]) - (float) $inLow[$i];
+
+            return $upper + $lower;
+        }
+
+        return 0;
+    }
+
+    /**
+     * Rata-rata rentang candle berbobot faktor pengaturan $setting, dari jumlah $sum.
+     *
+     * @param int   $setting
+     * @param float $sum
+     * @param int   $i
+     *
+     * @return float
+     */
+    protected static function candleAverage($setting, $sum, $i, array $inOpen, array $inHigh, array $inLow, array $inClose) {
+        $candle = static::$candleSettings[$setting];
+        $average = $candle->avgPeriod != 0.0 ? $sum / $candle->avgPeriod : static::candleRange($setting, $i, $inOpen, $inHigh, $inLow, $inClose);
+
+        return $candle->factor * $average / ($candle->rangeType == CTrader_CandleSetting::RANGE_TYPE_SHADOWS ? 2.0 : 1.0);
+    }
+
+    /**
+     * Perkalian-tambah a * b + c.
+     *
+     * @param float $a
+     * @param float $b
+     * @param float $c
+     *
+     * @return float
+     */
+    protected static function fma($a, $b, $c) {
+        return $a * $b + $c;
     }
 
     /**
@@ -93,7 +148,7 @@ class CTrader_ModuleAbstract {
                 if ($doPercentageOutput != 0) {
                     for ($i = 0, $j = $tempInteger; $i < $outNbElement1; $i++, $j++) {
                         $tempReal = $outReal[$i];
-                        if (!(((-0.00000001) < $tempReal) && ($tempReal < 0.00000001))) {
+                        if (!(((-0.00000000000001) < $tempReal) && ($tempReal < 0.00000000000001))) {
                             $outReal[$i] = (($tempBuffer[$j] - $tempReal) / $tempReal) * 100.0;
                         } else {
                             $outReal[$i] = 0.0;
@@ -208,6 +263,28 @@ class CTrader_ModuleAbstract {
         return CTrader_ReturnCode::SUCCESS;
     }
 
+    /**
+     * Salin input mulai dari lookback-nya: perilaku TA-Lib 0.8.3 untuk moving average berperiode 1.
+     */
+    protected static function copyInput(int $startIdx, int $endIdx, array $inReal, int $lookbackTotal, int &$outBegIdx, int &$outNBElement, array &$outReal): int {
+        if ($startIdx < $lookbackTotal) {
+            $startIdx = $lookbackTotal;
+        }
+        $outBegIdx = 0;
+        $outNBElement = 0;
+        if ($startIdx > $endIdx) {
+            return CTrader_ReturnCode::SUCCESS;
+        }
+        $outReal = [];
+        for ($i = $startIdx; $i <= $endIdx; $i++) {
+            $outReal[] = $inReal[$i];
+        }
+        $outBegIdx = $startIdx;
+        $outNBElement = count($outReal);
+
+        return CTrader_ReturnCode::SUCCESS;
+    }
+
     //@codingStandardsIgnoreStart
     protected static function TA_INT_EMA(int $startIdx, int $endIdx, $inReal, int $optInTimePeriod, float $optInK_1, int &$outBegIdx, int &$outNBElement, array &$outReal): int {
         //@codingStandardsIgnoreEnd
@@ -289,33 +366,15 @@ class CTrader_ModuleAbstract {
     //@codingStandardsIgnoreStart
     protected static function TA_INT_stddev_using_precalc_ma(array $inReal, array &$inMovAvg, int $inMovAvgBegIdx, int $inMovAvgNbElement, int $timePeriod, array &$output): int {
         //@codingStandardsIgnoreEnd
-        //double $tempReal, $periodTotal2, $meanValue2;
-        //int $outIdx;
-        //int $startSum, $endSum;
-        $startSum = 1 + $inMovAvgBegIdx - $timePeriod;
-        $endSum = $inMovAvgBegIdx;
-        $periodTotal2 = 0;
-        for ($outIdx = $startSum; $outIdx < $endSum; $outIdx++) {
-            $tempReal = $inReal[$outIdx];
-            $tempReal *= $tempReal;
-            $periodTotal2 += $tempReal;
+        $begIdx = 0;
+        $nbElement = 0;
+        $variance = [];
+        $returnCode = static::TA_INT_VAR($inMovAvgBegIdx, $inMovAvgBegIdx + $inMovAvgNbElement - 1, $inReal, $timePeriod, $begIdx, $nbElement, $variance);
+        if ($returnCode != CTrader_ReturnCode::SUCCESS) {
+            return $returnCode;
         }
-        for ($outIdx = 0; $outIdx < $inMovAvgNbElement; $outIdx++, $startSum++, $endSum++) {
-            $tempReal = $inReal[$endSum];
-            $tempReal *= $tempReal;
-            $periodTotal2 += $tempReal;
-            $meanValue2 = $periodTotal2 / $timePeriod;
-            $tempReal = $inReal[$startSum];
-            $tempReal *= $tempReal;
-            $periodTotal2 -= $tempReal;
-            $tempReal = $inMovAvg[$outIdx];
-            $tempReal *= $tempReal;
-            $meanValue2 -= $tempReal;
-            if (!($meanValue2 < 0.00000001)) {
-                $output[$outIdx] = sqrt($meanValue2);
-            } else {
-                $output[$outIdx] = (double) 0.0;
-            }
+        for ($outIdx = 0; $outIdx < $nbElement; $outIdx++) {
+            $output[$outIdx] = ($variance[$outIdx] != 0.0) ? sqrt($variance[$outIdx]) : 0.0;
         }
 
         return CTrader_ReturnCode::SUCCESS;
@@ -324,8 +383,6 @@ class CTrader_ModuleAbstract {
     //@codingStandardsIgnoreStart
     protected static function TA_INT_VAR(int $startIdx, int $endIdx, array $inReal, int $optInTimePeriod, int &$outBegIdx, int &$outNBElement, array &$outReal): int {
         //@codingStandardsIgnoreEnd
-        //double $tempReal, $periodTotal1, $periodTotal2, $meanValue1, $meanValue2;
-        //int $i, $outIdx, $trailingIdx, $nbInitialElementNeeded;
         $nbInitialElementNeeded = ($optInTimePeriod - 1);
         if ($startIdx < $nbInitialElementNeeded) {
             $startIdx = $nbInitialElementNeeded;
@@ -336,35 +393,80 @@ class CTrader_ModuleAbstract {
 
             return CTrader_ReturnCode::SUCCESS;
         }
-        $periodTotal1 = 0;
-        $periodTotal2 = 0;
+        //jumlah digeser ke nilai jendela supaya bebas cancellation, dibangun ulang saat varians runtuh
+        $invPeriod = 1.0 / $optInTimePeriod;
         $trailingIdx = $startIdx - $nbInitialElementNeeded;
-        $i = $trailingIdx;
-        if ($optInTimePeriod > 1) {
-            while ($i < $startIdx) {
-                $tempReal = $inReal[$i++];
-                $periodTotal1 += $tempReal;
-                $tempReal *= $tempReal;
-                $periodTotal2 += $tempReal;
-            }
-        }
-        $outIdx = 0;
-        do {
-            $tempReal = $inReal[$i++];
+        $shift = $inReal[$trailingIdx];
+        $periodTotal1 = 0.0;
+        $periodTotal2 = 0.0;
+        for ($j = $trailingIdx; $j < $startIdx; $j++) {
+            $tempReal = $inReal[$j] - $shift;
             $periodTotal1 += $tempReal;
-            $tempReal *= $tempReal;
-            $periodTotal2 += $tempReal;
-            $meanValue1 = $periodTotal1 / $optInTimePeriod;
-            $meanValue2 = $periodTotal2 / $optInTimePeriod;
-            $tempReal = $inReal[$trailingIdx++];
+            $periodTotal2 += $tempReal * $tempReal;
+        }
+        $i = $startIdx;
+        $outIdx = 0;
+        $barsSinceReseed = 32 * $optInTimePeriod;
+        $peakTotal2 = $periodTotal2;
+        do {
+            $tempReal = $inReal[$i] - $shift;
+            $periodTotal1 += $tempReal;
+            $periodTotal2 += $tempReal * $tempReal;
+            $peakTotal2 = ($periodTotal2 > $peakTotal2) ? $periodTotal2 : $peakTotal2;
+            $meanValue1 = $periodTotal1 * $invPeriod;
+            $variance = $periodTotal2 * $invPeriod - $meanValue1 * $meanValue1;
+            $tempReal = $inReal[$trailingIdx] - $shift;
             $periodTotal1 -= $tempReal;
-            $tempReal *= $tempReal;
-            $periodTotal2 -= $tempReal;
-            $outReal[$outIdx++] = $meanValue2 - $meanValue1 * $meanValue1;
+            $periodTotal2 -= $tempReal * $tempReal;
+            $trailingIdx++;
+            $barsSinceReseed--;
+            if ($variance < 0.000001 * ($peakTotal2 * $invPeriod) || $barsSinceReseed <= 0) {
+                $barsSinceReseed = 32 * $optInTimePeriod;
+                $windowStart = $i - $nbInitialElementNeeded;
+                $tempReal = 0.0;
+                for ($j = $windowStart; $j <= $i; $j++) {
+                    $tempReal += $inReal[$j];
+                }
+                $shift = $tempReal * $invPeriod;
+                static::shiftedTotals($inReal, $windowStart, $i, $shift, $periodTotal1, $periodTotal2);
+                $meanValue1 = $periodTotal1 * $invPeriod;
+                $variance = $periodTotal2 * $invPeriod - $meanValue1 * $meanValue1;
+                if ($variance < 0.000001 * ($periodTotal2 * $invPeriod)) {
+                    $shift = $inReal[$i];
+                    static::shiftedTotals($inReal, $windowStart, $i, $shift, $periodTotal1, $periodTotal2);
+                    $meanValue1 = $periodTotal1 * $invPeriod;
+                    $variance = $periodTotal2 * $invPeriod - $meanValue1 * $meanValue1;
+                }
+                $peakTotal2 = $periodTotal2;
+                if ($variance < 0.000000000001 * ($periodTotal2 * $invPeriod)) {
+                    $variance = 0.0;
+                }
+                $tempReal = $inReal[$windowStart] - $shift;
+                $periodTotal1 -= $tempReal;
+                $periodTotal2 -= $tempReal * $tempReal;
+            }
+            $outReal[$outIdx++] = $variance;
+            $i++;
         } while ($i <= $endIdx);
         $outNBElement = $outIdx;
         $outBegIdx = $startIdx;
 
         return CTrader_ReturnCode::SUCCESS;
+    }
+
+    /**
+     * Jumlah simpangan dan kuadrat simpangan terhadap $shift untuk indeks $from..$to.
+     *
+     * @param float $total1
+     * @param float $total2
+     */
+    protected static function shiftedTotals(array $inReal, int $from, int $to, float $shift, &$total1, &$total2) {
+        $total1 = 0.0;
+        $total2 = 0.0;
+        for ($j = $from; $j <= $to; $j++) {
+            $tempReal = $inReal[$j] - $shift;
+            $total1 += $tempReal;
+            $total2 += $tempReal * $tempReal;
+        }
     }
 }

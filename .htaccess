@@ -33,14 +33,14 @@ RewriteRule .* index.php/$0 [PT,L]
 # dan TODO.md tetap tersaji 200 padahal aturannya ada. Tidak ada galat, hanya
 # aturan yang tidak pernah berlaku — jadi jangan kembali ke pola satu-aturan-
 # per-berkas, dan bila menambah sesuatu, sisipkan ke alternasi di bawah.
-RewriteRule \.(log|sql|key|pem|neon|dist|cache)$ - [R=404,L]
+RewriteRule \.(log|sql|key|pem|neon|dist|cache)(\.[0-9]+)?$ - [R=404,L]
 RewriteRule (^|/)(\.env|env\.php)(\..+)?$ - [R=404,L]
 
 # Kredensial: berkas service account Google berekstensi .json sehingga tidak
 # tertangkap aturan ekstensi di atas, dan berkas kunci enkripsi aplikasi sama
 # sekali tidak berekstensi (ssh, dbconnection, cloudaccount).
 RewriteRule ^(.*/)?service-account-credentials\.json$ - [R=404,L]
-RewriteRule ^application/[^/]+/default/data/(vendor|key)/ - [R=404,L]
+RewriteRule ^(application/[^/]+/default/data/(vendor|key)|data/(daemon|cron))/ - [R=404,L]
 
 # Dokumentasi dan catatan aplikasi, baik di akar app (`docs/`) maupun di bawah
 # `default/data/docs/`. Halaman dokumentasi dilayani lewat rute `/docs/...`,
@@ -58,6 +58,19 @@ RewriteRule ^application/[^/]+/default/data/.*\.md$ - [R=404,L]
 # Catatan kerja di akar framework (`docs/`, `papers/`, `notes/`) juga gitignored, tetapi
 # mesin yang membuatnya (dev, workstation) tetap menyajikannya bila tidak diblokir.
 RewriteRule ^(docs|papers|notes)/ - [R=404,L]
+# temp/ dan resources/ berisi berkas tulisan runtime (upload, cache); tidak ada skrip di
+# sana yang boleh dieksekusi lewat URL. Ekstensi dicocokkan di mana pun dalam rantai nama,
+# bukan hanya di ujung: handler PHP bisa memilih `shell.php.jpg` lewat ekstensi tengahnya,
+# dan `x.php/abc` tetap mengeksekusi x.php lewat PATH_INFO. files/ dan public/ adalah root
+# disk local lain di docroot.
+RewriteRule ^(temp|resources|files|public)/.*\.(php[0-9]?|phtml|phar|pht|phps)($|[./]) - [NC,R=404,L]
+# Folder internal framework di temp/ (dump collector, method ajax, sesi, cache, log, dsb.)
+# tidak pernah disajikan; folder unggahan seperti imgupload/fileupload/export tetap terlayani.
+RewriteRule ^temp/(ajax|backup|cache|collector|component|devsuite|exporter|litespeedconf|logs|mcp-[^/]+|ml|model|nodejs|queue[^/]*|runner|scout|session|sessions|tus|views)(/|$) - [NC,R=404,L]
+RewriteRule ^temp/exception-git-[^/]*\.json$ - [NC,R=404,L]
+# Unggahan pengguna di temp/: svg, xml, dan html yang dibuka langsung berjalan sebagai halaman
+# di domain app (stored XSS). Hanya folder unggahan; svg aset di media/ tidak tersentuh.
+RewriteRule ^temp/(imgupload|imguploadlocal|fileupload|infuploadlocal|upload|importexcel|tbcanvas)/.*\.(svgz?|xml|xslt?|x?html?|xht|shtml|mht)$ - [NC,R=404,L]
 
 # Berkas titik dan metadata editor/VCS
 RewriteRule ^(.*/)?\.((claude|git(hub)?|vscode|idea)/|(DS_Store|git.*|editorconfig|htaccess.*|php_cs.*|stylelintrc|prettierrc|eslintrc|eslintignore|php-cs-fixer\.cache|phpunit\.result\.cache)$) - [R=404,L]

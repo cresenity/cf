@@ -11,7 +11,12 @@ trait CApi_OAuth_Trait_RetrieveAuthRequestFromSessionTrait {
      * @return void
      */
     protected function assertValidAuthToken(CHTTP_Request $request) {
-        if ($request->has('auth_token') && $request->session()->get('authToken') !== $request->get('auth_token')) {
+        $sessionToken = $request->session()->get('authToken');
+        $token = $request->get('auth_token');
+        if ($request->isMethod('GET') || $request->isMethod('HEAD')
+            || !is_string($sessionToken) || $sessionToken === '' || !is_string($token)
+            || !hash_equals($sessionToken, $token)
+        ) {
             $request->session()->forget(['authToken', 'authRequest']);
 
             throw CApi_OAuth_Exception_InvalidAuthTokenException::different();

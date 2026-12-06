@@ -32,6 +32,7 @@ class CWebSocket_Handler_WebSocketHandler implements MessageComponentInterface {
         if (!$this->connectionCanBeMade($connection)) {
             return $connection->close();
         }
+        CWebSocket_ConnectionSweeper::instance()->track($connection);
         $this->verifyAppKey($connection)
             ->verifyOrigin($connection)
             ->limitConcurrentConnections($connection)
@@ -65,6 +66,7 @@ class CWebSocket_Handler_WebSocketHandler implements MessageComponentInterface {
      * @return void
      */
     public function onMessage(ConnectionInterface $connection, MessageInterface $message) {
+        CWebSocket_ConnectionSweeper::instance()->touch($connection);
         if (!isset($connection->app)) {
             return;
         }
@@ -94,6 +96,7 @@ class CWebSocket_Handler_WebSocketHandler implements MessageComponentInterface {
      * @return void
      */
     public function onClose(ConnectionInterface $connection) {
+        CWebSocket_ConnectionSweeper::instance()->forget($connection);
         $this->channelManager
             ->unsubscribeFromAllChannels($connection)
             ->then(function (bool $unsubscribed) use ($connection) {

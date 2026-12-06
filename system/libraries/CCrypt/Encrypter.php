@@ -22,6 +22,13 @@ class CCrypt_Encrypter implements CCrypt_EncrypterInterface {
     protected $cipher;
 
     /**
+     * Keys still accepted for decryption after a key rotation.
+     *
+     * @var string[]
+     */
+    protected $previousKeys = [];
+
+    /**
      * The supported cipher algorithms and their properties.
      *
      * @var array
@@ -162,14 +169,23 @@ class CCrypt_Encrypter implements CCrypt_EncrypterInterface {
         // Here we will decrypt the value. If we are able to successfully decrypt it
         // we will then unserialize it and return it out to the caller. If we are
         // unable to decrypt this value we will throw out an exception message.
-        $decrypted = \openssl_decrypt(
-            $payload['value'],
-            $this->cipher,
-            $this->key,
-            0,
-            $iv,
-            $tag ?: ''
-        );
+        $decrypted = false;
+        foreach ($this->getAllKeys() as $key) {
+            if (!$this->isAead() && !$this->validMacForKey($payload, $key)) {
+                continue;
+            }
+            $decrypted = \openssl_decrypt(
+                $payload['value'],
+                $this->cipher,
+                $key,
+                0,
+                $iv,
+                $tag ?: ''
+            );
+            if ($decrypted !== false) {
+                break;
+            }
+        }
 
         if ($decrypted === false) {
             throw new CCrypt_Exception_DecryptException('Could not decrypt the data.');
@@ -200,7 +216,20 @@ class CCrypt_Encrypter implements CCrypt_EncrypterInterface {
      * @return string
      */
     protected function hash($iv, $value) {
-        return hash_hmac('sha256', $iv . $value, $this->key);
+        return $this->hashWithKey($iv, $value, $this->key);
+    }
+
+    /**
+     * Create a MAC for the given value with the given key.
+     *
+     * @param string $iv
+     * @param mixed  $value
+     * @param string $key
+     *
+     * @return string
+     */
+    protected function hashWithKey($iv, $value, $key) {
+        return hash_hmac('sha256', $iv . $value, $key);
     }
 
     /**
@@ -262,10 +291,37 @@ class CCrypt_Encrypter implements CCrypt_EncrypterInterface {
      * @return bool
      */
     protected function validMac(array $payload) {
+        foreach ($this->getAllKeys() as $key) {
+            if ($this->validMacForKey($payload, $key)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Determine if the MAC for the given payload is valid for the given key.
+     *
+     * @param array  $payload
+     * @param string $key
+     *
+     * @return bool
+     */
+    protected function validMacForKey(array $payload, $key) {
         return hash_equals(
-            $this->hash($payload['iv'], $payload['value']),
+            $this->hashWithKey($payload['iv'], $payload['value'], $key),
             $payload['mac']
         );
+    }
+
+    /**
+     * Determine if the cipher is an AEAD cipher.
+     *
+     * @return bool
+     */
+    protected function isAead() {
+        return self::$supportedCiphers[strtolower($this->cipher)]['aead'];
     }
 
     /**
@@ -292,5 +348,43 @@ class CCrypt_Encrypter implements CCrypt_EncrypterInterface {
      */
     public function getKey() {
         return $this->key;
+    }
+
+    /**
+     * Set the keys still accepted for decryption.
+     *
+     * @param string[] $keys
+     *
+     * @return $this
+     */
+    public function previousKeys(array $keys) {
+        foreach ($keys as $key) {
+            if (!static::supported((string) $key, $this->cipher)) {
+                $ciphers = implode(', ', array_keys(self::$supportedCiphers));
+
+                throw new RuntimeException("Unsupported cipher or incorrect key length. Supported ciphers are: {$ciphers}.");
+            }
+        }
+        $this->previousKeys = array_values(array_map('strval', $keys));
+
+        return $this;
+    }
+
+    /**
+     * Get the keys still accepted for decryption.
+     *
+     * @return string[]
+     */
+    public function getPreviousKeys() {
+        return $this->previousKeys;
+    }
+
+    /**
+     * Get the current key followed by the previous keys.
+     *
+     * @return string[]
+     */
+    public function getAllKeys() {
+        return array_merge([$this->key], $this->previousKeys);
     }
 }

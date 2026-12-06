@@ -9966,9 +9966,8 @@ function getDocument(src) {
     params.maxImageSize = -1;
   }
 
-  if (typeof params.isEvalSupported !== 'boolean') {
-    params.isEvalSupported = true;
-  }
+  params.isEvalSupported = false; // CVE-2024-4367
+
 
   if (typeof params.disableFontFace !== 'boolean') {
     params.disableFontFace = _api_compatibility.apiCompatibilityParams.disableFontFace || false;

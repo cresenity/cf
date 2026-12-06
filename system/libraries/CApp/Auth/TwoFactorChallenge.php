@@ -121,7 +121,7 @@ class CApp_Auth_TwoFactorChallenge {
         }
 
         $key = $this->throttleKey($user, $request);
-        if ($this->limiter->tooManyAttempts($key, static::MAX_ATTEMPTS)) {
+        if ($this->limiter->tooManyAttempts($key, $this->maxAttempts())) {
             c::event(new CAuth_Event_Lockout($request));
 
             throw $this->invalid('code', str_replace(':seconds', (string) $this->limiter->availableIn($key), c::__('Too many attempts. Please try again in :seconds seconds.')));
@@ -140,7 +140,7 @@ class CApp_Auth_TwoFactorChallenge {
         }
 
         if (!$valid) {
-            $this->limiter->hit($key, static::DECAY_SECONDS);
+            $this->limiter->hit($key, $this->decaySeconds());
             c::event(new CAuth_Event_TwoFactorFailed($user));
 
             throw $this->invalid($field, $field === 'code' ? 'The provided two factor authentication code was invalid.' : 'The provided two factor recovery code was invalid.');
@@ -162,6 +162,24 @@ class CApp_Auth_TwoFactorChallenge {
      */
     public function cancel() {
         $this->session->forget([static::SESSION_ID, static::SESSION_REMEMBER, static::SESSION_AT]);
+    }
+
+    /**
+     * Failed codes allowed before lockout, from app.auth.throttle.two_factor.max_attempts.
+     *
+     * @return int
+     */
+    protected function maxAttempts() {
+        return (int) CF::config('app.auth.throttle.two_factor.max_attempts', static::MAX_ATTEMPTS);
+    }
+
+    /**
+     * Lockout length in seconds, from app.auth.throttle.two_factor.decay_seconds.
+     *
+     * @return int
+     */
+    protected function decaySeconds() {
+        return (int) CF::config('app.auth.throttle.two_factor.decay_seconds', static::DECAY_SECONDS);
     }
 
     /**

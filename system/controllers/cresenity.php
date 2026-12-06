@@ -8,6 +8,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function cron() {
+        $this->abortUnlessCli();
         CCron::run();
     }
 
@@ -15,10 +16,12 @@ class Controller_Cresenity extends CController {
      * @return void
      */
     public function dispatch() {
+        $this->abortUnlessCli();
         CQueue::run();
     }
 
     public function daemon() {
+        $this->abortUnlessCli();
         try {
             CDaemon::cliRunner();
         } catch (CDaemon_Exception_AlreadyRunningException $ex) {
@@ -27,6 +30,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function supervisor() {
+        $this->abortUnlessCli();
         try {
             CDaemon::cliSupervisorRunner();
         } catch (CDaemon_Exception_AlreadyRunningException $ex) {
@@ -35,6 +39,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function worker() {
+        $this->abortUnlessCli();
         try {
             CDaemon::cliWorkerRunner();
         } catch (CDaemon_Exception_AlreadyRunningException $ex) {
@@ -43,12 +48,22 @@ class Controller_Cresenity extends CController {
     }
 
     public function qc($className = null) {
+        $this->abortUnlessCli();
         if ($className == null) {
             CF::show404();
 
             return;
         }
         CQC::cliRunner($className);
+    }
+
+    /**
+     * @return void
+     */
+    protected function abortUnlessCli() {
+        if (!CF::isCli()) {
+            c::abort(404);
+        }
     }
 
     public function ajax() {
@@ -414,8 +429,12 @@ class Controller_Cresenity extends CController {
      */
     public function cache($method) {
         if ($method == 'delete') {
-            $key = c::request()->key;
-            $tags = c::request()->tags;
+            $key = (string) c::request()->key;
+            $tags = (string) c::request()->tags;
+            $signature = CDebug::cacheDeleteSignature($key, $tags);
+            if (!CDebug::cookieEnabled('capp-debugbar') || $signature === null || !hash_equals($signature, (string) c::request()->signature)) {
+                return c::abort(404);
+            }
 
             $cache = CCache::manager();
 
@@ -436,6 +455,9 @@ class Controller_Cresenity extends CController {
 
     public function editorjs($method, $submethod) {
         if ($method == 'upload') {
+            if (c::app()->user() == null) {
+                return c::response()->json(['success' => 0], 401);
+            }
             $uploadHandler = c::manager()->editorJs()->createImageUploadHandler();
 
             if ($submethod == 'file') {
@@ -483,6 +505,9 @@ class Controller_Cresenity extends CController {
     }
 
     public function sse() {
+        if (!CBroadcast_SSE::isEnabled()) {
+            return c::abort(404);
+        }
         $request = c::request();
         $request->headers->set('X-Socket-Id', sprintf('%d.%d', random_int(1, 1_000_000_000), random_int(1, 1_000_000_000)));
         $responseFactory = CBroadcast_SSE::createServerSentEventStream();
@@ -523,14 +548,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function tus() {
-        $server = CStorage::tus()->createServer();
-        // $entityBody = file_get_contents('php://input');
-        // print_r(c::request()->headers);
-        // die;
-
-        $server->setApiPath('/cresenity/tus');
-        $response = $server->serve(); // return an TusPhpS3\Http\Response
-
-        return $response;
+        // Dimatikan: upload tanpa autentikasi ke DOCROOT/temp/tus bisa dieksekusi sebagai PHP.
+        return c::abort(404);
     }
 }

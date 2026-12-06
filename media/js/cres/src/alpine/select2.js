@@ -128,8 +128,8 @@ const buildSelect2Options = (selectData) => {
                 let dataContent = $(item.element).attr('data-content');
 
                 if (dataContent) {
-                    if (/<\/?[a-z][\s\S]*>/i.test(dataContent)) {
-                        return $(dataContent);
+                    if ($(item.element).attr('data-content-html') === '1') {
+                        return $('<div>' + dataContent + '</div>');
                     }
                     return dataContent;
                 }
@@ -137,8 +137,8 @@ const buildSelect2Options = (selectData) => {
                 let dataContent = $(item.element).attr('data-content');
 
                 if (dataContent) {
-                    if (/<\/?[a-z][\s\S]*>/i.test(dataContent)) {
-                        return $(dataContent);
+                    if ($(item.element).attr('data-content-html') === '1') {
+                        return $('<div>' + dataContent + '</div>');
                     }
                     return dataContent;
                 }
@@ -166,7 +166,7 @@ const buildSelect2Options = (selectData) => {
                 typeof searchFieldText === 'string' &&
                 searchFieldText.length > 0
             ) {
-                strSelection = item[searchFieldText];
+                strSelection = item[searchFieldText] === undefined ? undefined : escapeHtml(item[searchFieldText]);
             }
         }
         let htmlResult = strSelection;
@@ -204,17 +204,14 @@ const createOption = (item, selectData) => {
     const selectedValue = item.id;
     const strSelection =
         item.cappFormatSelection ?? item.text;
-    const optionEl = $(
-        '<option data-multiple="' +
-            (selectData.multiple ? '1' : '0') +
-            '" value="' +
-            selectedValue +
-            '" data-content="' +
-            escapeHtml(strSelection) +
-            '" selected="selected" >' +
-            strSelection +
-            '</option>'
-    );
+    const optionEl = $('<option selected="selected"></option>')
+        .attr('data-multiple', selectData.multiple ? '1' : '0')
+        .attr('value', selectedValue)
+        .attr('data-content', strSelection)
+        .text(item.cappFormatSelectionIsHtml ? String(strSelection).replace(/<[^>]*>/g, '') : strSelection);
+    if (item.cappFormatSelectionIsHtml) {
+        optionEl.attr('data-content-html', '1');
+    }
     return optionEl;
 };
 const jsonpRequest = (url, data) => {

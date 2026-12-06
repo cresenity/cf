@@ -1,7 +1,7 @@
 <?php
 
 /**
- * ElevenLabs REST API (https://elevenlabs.io/docs) - text-to-speech only.
+ * ElevenLabs REST API (https://elevenlabs.io/docs) - text-to-speech, speech-to-text and instant voice cloning.
  * Doesn't fit CAI_ServiceAbstract's text/image shape at all (output is raw
  * audio bytes, not JSON), same reasoning CAI_Service_Fal added video() as a
  * new method beyond the abstract contract - ask()/image() both throw "not
@@ -23,6 +23,11 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
      * @var string
      */
     const DEFAULT_VOICE_ID = '21m00Tcm4TlvDq8ikWAM';
+
+    /**
+     * @var string
+     */
+    const DEFAULT_STT_MODEL = 'scribe_v1';
 
     /**
      * @var string
@@ -121,5 +126,167 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
             'content_type' => $response->header('Content-Type') ?: 'audio/mpeg',
             'characters' => mb_strlen($text),
         ];
+    }
+
+    /**
+     * Transcribe audio or video (Scribe).
+     *
+     * @param array $options audio (raw bytes) or file (local path), filename, model (default scribe_v1),
+     *                       language_code, diarize (bool), timeout (seconds, default 300)
+     *
+     * @throws CAI_Exception_ClientException
+     *
+     * @return array decoded response: text, language_code, language_probability, words
+     *
+     * @see https://elevenlabs.io/docs/api-reference/speech-to-text/convert
+     */
+    public function speechToText(array $options = []) {
+        $audio = carr::get($options, 'audio');
+        $file = carr::get($options, 'file');
+        if (($audio === null || $audio === '') && $file !== null) {
+            $audio = is_file($file) ? file_get_contents($file) : false;
+            if ($audio === false) {
+                throw new CAI_Exception_ClientException('Cannot read audio file ' . basename((string) $file));
+            }
+        }
+        if ($audio === null || $audio === '') {
+            throw new CAI_Exception_ClientException('audio cannot be empty');
+        }
+        $filename = (string) carr::get($options, 'filename', $file !== null ? basename((string) $file) : 'audio');
+
+        $form = ['model_id' => carr::get($options, 'model', self::DEFAULT_STT_MODEL)];
+        $languageCode = carr::get($options, 'language_code');
+        if ($languageCode !== null && $languageCode !== '') {
+            $form['language_code'] = $languageCode;
+        }
+        if (carr::get($options, 'diarize')) {
+            $form['diarize'] = 'true';
+        }
+
+        try {
+            $response = $this->client()->timeout((int) carr::get($options, 'timeout', 300))
+                ->attach('file', $audio, $filename)
+                ->post('https://api.elevenlabs.io/v1/speech-to-text', $form);
+        } catch (Throwable $ex) {
+            throw new CAI_Exception_ClientException('ElevenLabs request failed: ' . $ex->getMessage(), 0, $ex);
+        }
+
+        return $this->decode($response);
+    }
+
+    /**
+     * Instant voice clone from one or more audio samples.
+     *
+     * @param string $name
+     * @param array  $files       list of ['path' => local file, 'name' => file name]
+     * @param array  $options     description, labels (array), remove_background_noise (bool)
+     *
+     * @throws CAI_Exception_ClientException
+     *
+     * @return array {voice_id: string, requires_verification: bool}
+     */
+    public function addVoice($name, array $files, array $options = []) {
+        if (trim((string) $name) === '' || empty($files)) {
+            throw new CAI_Exception_ClientException('name and files cannot be empty');
+        }
+        $request = $this->client()->timeout(180)->asMultipart();
+        $handles = [];
+        try {
+            foreach ($files as $file) {
+                $handle = fopen($file['path'], 'r');
+                if (!$handle) {
+                    throw new CAI_Exception_ClientException('Cannot read sample ' . $file['name']);
+                }
+                $handles[] = $handle;
+                $request = $request->attach('files', $handle, $file['name']);
+            }
+            $data = ['name' => $name];
+            if (!empty($options['description'])) {
+                $data['description'] = $options['description'];
+            }
+            if (!empty($options['labels'])) {
+                $data['labels'] = json_encode($options['labels']);
+            }
+            if (array_key_exists('remove_background_noise', $options)) {
+                $data['remove_background_noise'] = $options['remove_background_noise'] ? 'true' : 'false';
+            }
+            $response = $request->post('https://api.elevenlabs.io/v1/voices/add', $data);
+        } catch (CAI_Exception_ClientException $ex) {
+            throw $ex;
+        } catch (Throwable $ex) {
+            throw new CAI_Exception_ClientException('ElevenLabs request failed: ' . $ex->getMessage(), 0, $ex);
+        } finally {
+            foreach ($handles as $handle) {
+                if (is_resource($handle)) {
+                    fclose($handle);
+                }
+            }
+        }
+        $json = $this->decode($response);
+        if (empty($json['voice_id'])) {
+            throw new CAI_Exception_ClientException('ElevenLabs returned no voice_id');
+        }
+
+        return ['voice_id' => (string) $json['voice_id'], 'requires_verification' => (bool) carr::get($json, 'requires_verification', false)];
+    }
+
+    /**
+     * @param string $voiceId
+     *
+     * @throws CAI_Exception_ClientException
+     *
+     * @return void
+     */
+    public function deleteVoice($voiceId) {
+        try {
+            $response = $this->client()->timeout(30)->delete('https://api.elevenlabs.io/v1/voices/' . rawurlencode($voiceId));
+        } catch (Throwable $ex) {
+            throw new CAI_Exception_ClientException('ElevenLabs request failed: ' . $ex->getMessage(), 0, $ex);
+        }
+        if ($response->status() !== 404) {
+            $this->decode($response);
+        }
+    }
+
+    /**
+     * Voices visible to this account (premade and cloned).
+     *
+     * @throws CAI_Exception_ClientException
+     *
+     * @return array list of {voice_id, name, category, labels, preview_url}
+     */
+    public function voices() {
+        try {
+            $response = $this->client()->timeout(30)->get('https://api.elevenlabs.io/v1/voices');
+        } catch (Throwable $ex) {
+            throw new CAI_Exception_ClientException('ElevenLabs request failed: ' . $ex->getMessage(), 0, $ex);
+        }
+
+        return (array) carr::get($this->decode($response), 'voices', []);
+    }
+
+    /**
+     * @return CHTTP_Client_PendingRequest
+     */
+    protected function client() {
+        return CHTTP::client()->withHeaders(['xi-api-key' => $this->apiKey]);
+    }
+
+    /**
+     * @param CHTTP_Client_Response $response
+     *
+     * @throws CAI_Exception_ClientException
+     *
+     * @return array
+     */
+    protected function decode($response) {
+        $decoded = json_decode((string) $response->body(), true);
+        if ($response->failed()) {
+            $message = is_array($decoded) ? (carr::get($decoded, 'detail.message') ?: carr::get($decoded, 'detail') ?: $response->body()) : $response->body();
+
+            throw new CAI_Exception_ClientException('ElevenLabs request failed (HTTP ' . $response->status() . '): ' . (is_string($message) ? $message : json_encode($message)));
+        }
+
+        return is_array($decoded) ? $decoded : [];
     }
 }

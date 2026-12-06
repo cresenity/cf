@@ -133,7 +133,8 @@ class CManager_DataProvider_SqlDataProvider extends CManager_DataProviderAbstrac
                 if ($driver === 'pgsql') {
                     $fieldNameEscaped = '' . $fieldName . '';
                 }
-                $sOrder .= ', ' . $fieldNameEscaped . ' ' . $connection->escapeStr($sortDirection);
+                $sortDirection = preg_match('/^(asc|desc)( nulls (first|last))?$/i', trim((string) $sortDirection)) ? trim((string) $sortDirection) : 'asc';
+                $sOrder .= ', ' . $fieldNameEscaped . ' ' . $sortDirection;
             }
         }
 

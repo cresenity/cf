@@ -50,4 +50,35 @@ class CTrader_Enum_UnstablePeriodFunctionID {
     const ALL = 23;
 
     const NONE = 24;
+
+    const RMA = 25;
+
+    const HA = 26;
+
+    const RVI = 27;
+
+    const FRAMA = 28;
+
+    const MCGD = 29;
+
+    const VIDYA = 30;
+
+    const STC = 31;
+
+    const SWAK_GAUSS = 32;
+
+    const SWAK_BUTTER = 33;
+
+    const SWAK_HP = 34;
+
+    const SWAK_2PHP = 35;
+
+    const SWAK_BP = 36;
+
+    const FISHER = 37;
+
+    /**
+     * Jumlah slot unstable period.
+     */
+    const COUNT = 38;
 }

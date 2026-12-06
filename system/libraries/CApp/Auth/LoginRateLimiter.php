@@ -9,14 +9,42 @@ class CApp_Auth_LoginRateLimiter {
     protected $limiter;
 
     /**
+     * @var int
+     */
+    protected $maxAttempts;
+
+    /**
+     * @var int
+     */
+    protected $decaySeconds;
+
+    /**
      * Create a new login rate limiter instance.
      *
      * @param CCache_RateLimiter $limiter
+     * @param null|int           $maxAttempts  defaults to app.auth.throttle.login.max_attempts, else 5
+     * @param null|int           $decaySeconds defaults to app.auth.throttle.login.decay_seconds, else 60
      *
      * @return void
      */
-    public function __construct(CCache_RateLimiter $limiter) {
+    public function __construct(CCache_RateLimiter $limiter, $maxAttempts = null, $decaySeconds = null) {
         $this->limiter = $limiter;
+        $this->maxAttempts = (int) ($maxAttempts !== null ? $maxAttempts : CF::config('app.auth.throttle.login.max_attempts', 5));
+        $this->decaySeconds = (int) ($decaySeconds !== null ? $decaySeconds : CF::config('app.auth.throttle.login.decay_seconds', 60));
+    }
+
+    /**
+     * @return int
+     */
+    public function maxAttempts() {
+        return $this->maxAttempts;
+    }
+
+    /**
+     * @return int
+     */
+    public function decaySeconds() {
+        return $this->decaySeconds;
     }
 
     /**
@@ -38,7 +66,7 @@ class CApp_Auth_LoginRateLimiter {
      * @return bool
      */
     public function tooManyAttempts(CHTTP_Request $request) {
-        return $this->limiter->tooManyAttempts($this->throttleKey($request), 5);
+        return $this->limiter->tooManyAttempts($this->throttleKey($request), $this->maxAttempts);
     }
 
     /**
@@ -49,7 +77,7 @@ class CApp_Auth_LoginRateLimiter {
      * @return void
      */
     public function increment(CHTTP_Request $request) {
-        $this->limiter->hit($this->throttleKey($request), 60);
+        $this->limiter->hit($this->throttleKey($request), $this->decaySeconds);
     }
 
     /**

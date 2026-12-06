@@ -107,6 +107,24 @@ export default class Zoom {
             .first()
             .get();
 
+        // Drag bisa terpicu sebelum slide-nya siap: gambarnya belum ada di DOM dan
+        // setZoomEssentials() belum pernah jalan.
+        if (!$image) {
+            return {
+                allowX: false,
+                allowY: false
+            };
+        }
+        if (!this.containerRect) {
+            this.setZoomEssentials();
+        }
+        if (!this.containerRect) {
+            return {
+                allowX: false,
+                allowY: false
+            };
+        }
+
         let height = 0;
         let width = 0;
         const rect = $image.getBoundingClientRect();
@@ -883,6 +901,15 @@ export default class Zoom {
             .first();
 
         const { bottom } = this.gallery.mediaContainerPosition;
+
+        if (!$image.get() || !this.containerRect) {
+            return {
+                minY: 0,
+                maxY: 0,
+                minX: 0,
+                maxX: 0
+            };
+        }
 
         const imgRect = $image.get().getBoundingClientRect();
 

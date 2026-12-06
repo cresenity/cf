@@ -305,6 +305,31 @@ class CAjax_Method implements Jsonable {
     }
 
     /**
+     * Report a rejected upload to the exception collector; the request is still rejected.
+     *
+     * @param null|string $reason
+     *
+     * @return void
+     */
+    protected function reportRejectedUpload($reason = null) {
+        if (!preg_match('/(^|_)(FileUpload|ImgUpload)$/', (string) $this->type)) {
+            return;
+        }
+
+        try {
+            if ($reason === null) {
+                $guard = c::auth(is_array($this->auth) ? carr::get($this->auth, 'guard') : null);
+                $reason = $guard->check() ? 'logged in as a different user' : 'not logged in';
+            }
+            CException::exceptionHandler()->report(
+                new CAjax_Exception_UploadAuthRejectedException('Upload ajax rejected (#-23388): ' . $reason)
+            );
+        } catch (Throwable $e) {
+            // Diagnostic only.
+        }
+    }
+
+    /**
      * @param string $input
      *
      * @return string
@@ -313,10 +338,14 @@ class CAjax_Method implements Jsonable {
         $expiration = $this->getExpiration();
 
         if ($expiration && CCarbon::now()->getTimestamp() > $expiration) {
+            $this->reportRejectedUpload('expired');
+
             throw new CAjax_Exception_ExpiredAjaxException('Expired Link');
         }
 
         if (!$this->checkAuth()) {
+            $this->reportRejectedUpload();
+
             throw new CAjax_Exception_AuthAjaxException('Unauthenticated');
         }
 

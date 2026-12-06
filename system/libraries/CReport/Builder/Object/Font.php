@@ -46,7 +46,7 @@ class CReport_Builder_Object_Font implements CReport_Builder_Contract_JrXmlEleme
      * @return $this
      */
     public function setFontName($fontName) {
-        $this->fontName = $fontName;
+        $this->fontName = $fontName === null ? null : preg_replace('/[^A-Za-z0-9 _\-]/', '', (string) $fontName);
 
         return $this;
     }

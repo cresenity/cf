@@ -16,6 +16,9 @@ class Controller_Demo_Report_Ui extends \Cresenity\Demo\Controller {
     }
 
     public function preview() {
+        if (CF::isProduction()) {
+            return c::abort(404);
+        }
         $jrxml = c::request()->input('jrxml');
         $dataset = c::request()->input('dataset');
         if (!$jrxml) {

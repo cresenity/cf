@@ -32,6 +32,11 @@ return [
      * The fully qualified class name of the media model.
      */
     'resource_model' => CApp_Model_Resource::class,
+    /*
+     * Force deleting a soft-deleting model also force deletes its resources and their files.
+     * Off by default: its resources are only soft deleted and the files stay on disk.
+     */
+    'force_delete_with_model' => false,
     's3' => [
         /*
         * The domain that should be prepended when generating urls.

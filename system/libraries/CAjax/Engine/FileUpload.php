@@ -55,7 +55,7 @@ class CAjax_Engine_FileUpload extends CAjax_Engine {
 
             if (isset($_POST[$inputName])) {
                 $fileDataArray = $_POST[$inputName];
-                $filenameArray = $_POST[$inputName . '_filename'];
+                $filenameArray = carr::get($_POST, $inputName . '_filename', []);
 
                 if (!is_array($fileDataArray)) {
                     $fileDataArray = [$fileDataArray];

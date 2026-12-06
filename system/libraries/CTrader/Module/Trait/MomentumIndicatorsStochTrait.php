@@ -52,10 +52,10 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
             $tempValue1 = $prevLoss / $optInTimePeriod;
             $tempValue2 = $prevGain / $optInTimePeriod;
             $tempValue1 = $tempValue2 + $tempValue1;
-            if (!(((-0.00000001) < $tempValue1) && ($tempValue1 < 0.00000001))) {
+            if ($tempValue1 > 0.0) {
                 $outReal[$outIdx++] = 100 * ($tempValue2 / $tempValue1);
             } else {
-                $outReal[$outIdx++] = 0.0;
+                $outReal[$outIdx++] = 50.0;
             }
             if ($today > $endIdx) {
                 $outBegIdx = $startIdx;
@@ -83,10 +83,10 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
         $prevGain /= $optInTimePeriod;
         if ($today > $startIdx) {
             $tempValue1 = $prevGain + $prevLoss;
-            if (!(((-0.00000001) < $tempValue1) && ($tempValue1 < 0.00000001))) {
+            if ($tempValue1 > 0.0) {
                 $outReal[$outIdx++] = 100.0 * ($prevGain / $tempValue1);
             } else {
-                $outReal[$outIdx++] = 0.0;
+                $outReal[$outIdx++] = 50.0;
             }
         } else {
             while ($today < $startIdx) {
@@ -119,10 +119,10 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
             $prevLoss /= $optInTimePeriod;
             $prevGain /= $optInTimePeriod;
             $tempValue1 = $prevGain + $prevLoss;
-            if (!(((-0.00000001) < $tempValue1) && ($tempValue1 < 0.00000001))) {
+            if ($tempValue1 > 0.0) {
                 $outReal[$outIdx++] = 100.0 * ($prevGain / $tempValue1);
             } else {
-                $outReal[$outIdx++] = 0.0;
+                $outReal[$outIdx++] = 50.0;
             }
         }
         $outBegIdx = $startIdx;
@@ -218,8 +218,8 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
                 $highest = $tmp;
                 $diff = ($highest - $lowest) / 100.0;
             }
-            if ($diff != 0.0) {
-                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / $diff;
+            if (abs($highest - $lowest) > 0.00000000000001 * (abs($highest) + abs($lowest))) {
+                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / ($highest - $lowest) * 100.0;
             } else {
                 $tempBuffer[$outIdx++] = 0.0;
             }
@@ -346,8 +346,8 @@ trait CTrader_Module_Trait_MomentumIndicatorsStochTrait {
                 $highest = $tmp;
                 $diff = ($highest - $lowest) / 100.0;
             }
-            if ($diff != 0.0) {
-                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / $diff;
+            if (abs($highest - $lowest) > 0.00000000000001 * (abs($highest) + abs($lowest))) {
+                $tempBuffer[$outIdx++] = ($inClose[$today] - $lowest) / ($highest - $lowest) * 100.0;
             } else {
                 $tempBuffer[$outIdx++] = 0.0;
             }

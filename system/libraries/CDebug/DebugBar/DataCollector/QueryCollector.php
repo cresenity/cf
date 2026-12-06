@@ -131,7 +131,7 @@ class CDebug_DebugBar_DataCollector_QueryCollector extends PDOCollector implemen
         }
         $bindings = $connection->prepareBindings($bindings);
         // Run EXPLAIN on this query (if needed)
-        $explainQuery = $this->explainQuery || c::request()->cookie('capp-debugbar-explain-query');
+        $explainQuery = $this->explainQuery || CDebug::cookieEnabled('capp-debugbar-explain-query');
         if ($explainQuery && $pdo && preg_match('/^(' . implode($this->explainTypes) . ') /i', $sql)) {
             $statement = $pdo->prepare('EXPLAIN ' . $sql);
             $statement->execute($bindings);

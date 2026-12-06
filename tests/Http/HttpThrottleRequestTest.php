@@ -170,4 +170,18 @@ class HttpThrottleRequestTest extends TestCase {
             $this->assertSame('terlalu sering', $e->getResponse()->getContent());
         }
     }
+
+    public function testThrottleIsADefaultRouterAlias() {
+        $router = new CRouting_Router();
+
+        $this->assertSame(CHTTP_Middleware_ThrottleRequest::class, $router->getMiddleware()['throttle']);
+        $this->assertSame([CHTTP_Middleware_ThrottleRequest::class . ':60,1'], $router->resolveMiddleware(['throttle:60,1']));
+    }
+
+    public function testAnAppAliasStillOverridesTheDefault() {
+        $router = new CRouting_Router();
+        $router->aliasMiddleware('throttle', 'AppThrottle');
+
+        $this->assertSame(['AppThrottle:api'], $router->resolveMiddleware(['throttle:api']));
+    }
 }

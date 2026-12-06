@@ -8,20 +8,40 @@ trait CAjax_Trait_UploadTrait {
         return CTemporary::publicDisk();
     }
 
+    /**
+     * @return array
+     */
     public function getBlacklistedExtension() {
         return ['php', 'sh', 'htm', 'pht'];
     }
 
+    /**
+     * Reject executable and web-content extensions; web content (except xml) passes only when listed in $allowedExtension.
+     *
+     * @param string     $ext
+     * @param null|array $allowedExtension
+     *
+     * @throws CAjax_Exception_UploadNotAllowedException
+     *
+     * @return void
+     */
     public function checkExtension($ext, $allowedExtension = null) {
-        if (in_array($ext, $this->getBlacklistedExtension())) {
+        $ext = strtolower(trim((string) $ext));
+        $allowed = $allowedExtension ? array_map('strtolower', (array) $allowedExtension) : [];
+        $blacklist = array_merge(
+            CFile::EXECUTABLE_ANY_SEGMENT_EXTENSIONS,
+            CFile::EXECUTABLE_LAST_EXTENSIONS,
+            array_map('strtolower', $this->getBlacklistedExtension())
+        );
+        if (in_array($ext, $blacklist, true)) {
             throw new CAjax_Exception_UploadNotAllowedException(c::__('element/upload.errorMessageUploadNotAllowed'));
         }
-        if (cstr::startsWith($ext, $this->getBlacklistedExtension())) {
+        if ($ext !== 'xml' && in_array($ext, CFile::WEB_CONTENT_EXTENSIONS, true) && !in_array($ext, $allowed, true)) {
             throw new CAjax_Exception_UploadNotAllowedException(c::__('element/upload.errorMessageUploadNotAllowed'));
         }
 
         if ($allowedExtension) {
-            if (!in_array(strtolower($ext), $allowedExtension)) {
+            if (!in_array($ext, $allowed, true)) {
                 throw new CAjax_Exception_UploadNotAllowedException(c::__('element/upload.errorMessageExtensionNotAllowed', ['extensions' => implode(', ', $allowedExtension)]));
             }
         }

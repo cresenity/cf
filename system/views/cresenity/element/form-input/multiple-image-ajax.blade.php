@@ -350,6 +350,8 @@
                         });
 
                     } else if (this.readyState == 4 && this.status != 200) {
+                        div.removeClass("loading");
+                        cresenity.message('error', <?php echo json_encode(c::__('element/upload.errorMessageUploadRejected')); ?>);
                         //div.remove();
                     }
                 };

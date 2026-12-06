@@ -143,6 +143,9 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
 
             if ($this->user) {
                 $this->updateSession($this->user->getAuthIdentifier());
+                if (!$recaller->hasDigest()) {
+                    $this->writeRecallerCookie($this->user);
+                }
 
                 $this->fireLoginEvent($this->user, true);
             }
@@ -480,8 +483,7 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
         if ($remember) {
             $this->ensureRememberTokenIsSet($user);
 
-            //$this->queueRecallerCookie($user);
-            setcookie($this->getRecallerName(), $user->getAuthIdentifier() . '|' . $user->getRememberToken() . '|' . $user->getAuthPassword(), time() + 60 * 60 * 24 * 365 * 100, '/');
+            $this->writeRecallerCookie($user);
         }
 
         // If we have an event dispatcher instance set we will fire an event so that
@@ -535,9 +537,39 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
      * @return void
      */
     protected function queueRecallerCookie(CAuth_AuthenticatableInterface $user) {
-        $this->getCookieJar()->queue($this->createRecaller(
-            $user->getAuthIdentifier() . '|' . $user->getRememberToken() . '|' . $user->getAuthPassword()
-        ));
+        $this->getCookieJar()->queue($this->createRecaller($this->recallerValue($user)));
+    }
+
+    /**
+     * Value of the "remember me" cookie: id, token, and a digest of the password hash.
+     *
+     * @param CAuth_AuthenticatableInterface $user
+     *
+     * @return string
+     */
+    protected function recallerValue(CAuth_AuthenticatableInterface $user) {
+        return $user->getAuthIdentifier() . '|' . $user->getRememberToken() . '|' . CAuth_Recaller::passwordDigest($user->getAuthPassword());
+    }
+
+    /**
+     * Send the "remember me" cookie for the given user.
+     *
+     * @param CAuth_AuthenticatableInterface $user
+     *
+     * @return void
+     */
+    protected function writeRecallerCookie(CAuth_AuthenticatableInterface $user) {
+        if (headers_sent()) {
+            return;
+        }
+        $secure = CF::config('session.secure');
+        setcookie($this->getRecallerName(), $this->recallerValue($user), [
+            'expires' => time() + $this->getRememberDuration() * 60,
+            'path' => '/',
+            'secure' => is_bool($secure) ? $secure : ($this->request !== null && $this->request->isSecure()),
+            'httponly' => true,
+            'samesite' => CF::config('session.same_site') ?: 'Lax',
+        ]);
     }
 
     /**

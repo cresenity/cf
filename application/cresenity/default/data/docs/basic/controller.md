@@ -268,6 +268,42 @@ class Controller_Admin extends CController {
 }
 ```
 
+#### CSRF Protection
+
+CSRF verification is off by default. Enable it per controller with
+`$this->middleware(CHTTP_Middleware_VerifyCsrfToken::class)`, or for every web request in the app's
+`default/config/app.php`:
+
+```php
+return [
+    'verify_csrf' => true,
+];
+```
+
+Send the token as the `_token` field (`CElement_FormInput_Csrf`, or `c::csrfToken()`) or the `X-CSRF-TOKEN`
+header. Paths that cannot carry a token, such as webhooks and payment callbacks, are excluded in `bootstrap.php`:
+
+```php
+CHTTP_Middleware_VerifyCsrfToken::except(['callback/*', 'api/*']);
+```
+
+#### Input Cleaning
+
+`CHTTP_Middleware_CleanInput` runs on every request and passes `$_GET`, `$_POST` and `$_COOKIE` through
+HTMLPurifier. `c::request()` is never cleaned, so code reading `c::request()->post()` gets the raw value. The
+cleaning is not an XSS defence: escape output instead. An app that reads input only through `c::request()` can
+turn it off:
+
+```php
+return [
+    'clean_input' => false,
+];
+```
+
+Before turning it off in an app that reads passwords from `$_POST` or `CApp_Base::getRequestPost()`, note that
+the cleaning strips text after `<` (`p<ss123` becomes `p`), so existing password hashes may have been made from
+the cleaned value.
+
 ---
 
 ### Constructor

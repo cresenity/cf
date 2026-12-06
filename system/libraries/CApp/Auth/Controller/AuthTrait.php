@@ -45,6 +45,8 @@ trait CApp_Auth_Controller_AuthTrait {
         }
 
         return (new CBase_Pipeline(c::container()))->send($request)->through(array_filter([
+            CF::config('app.auth.lowercase_username') ? CApp_Auth_Action_CanonicalizeUsername::class : null,
+
             CF::config('app.auth.limiters.login') ? null : CApp_Auth_Action_EnsureLoginIsNotThrottled::class,
 
             CApp_Auth_Features::enabled(CApp_Auth_Features::twoFactorAuthentication()) ? new CApp_Auth_Action_RedirectIfTwoFactorAuthenticatable(CApp_Auth::guard(), CApp_Auth::loginRateLimiter()) : null,

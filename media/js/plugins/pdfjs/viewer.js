@@ -4348,7 +4348,7 @@ var defaultOptions = {
     kind: OptionKind.API + OptionKind.PREFERENCE
   },
   isEvalSupported: {
-    value: true,
+    value: false,
     kind: OptionKind.API
   },
   maxImageSize: {

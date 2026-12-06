@@ -47,7 +47,7 @@ class CAuth_Middleware_AuthenticateSession {
         }
         $key = $this->passwordHashKey();
 
-        if ($this->guard()->viaRemember() && !$this->hashMatches($session->get($key))) {
+        if ($this->guard()->viaRemember() && !$this->recallerMatches($request)) {
             return $this->logout($request);
         }
         if (!$session->has($key)) {
@@ -70,7 +70,41 @@ class CAuth_Middleware_AuthenticateSession {
      * @return bool
      */
     protected function hashMatches($stored) {
-        return $stored === null ? false : $stored === (string) $this->guard()->user()->getAuthPassword();
+        return $stored === null ? false : hash_equals((string) $this->guard()->user()->getAuthPassword(), (string) $stored);
+    }
+
+    /**
+     * Hash password yang terbawa cookie remember (`id|token|hash`).
+     *
+     * @param CHTTP_Request $request
+     *
+     * @return null|string
+     */
+    /**
+     * Whether the recaller cookie still matches the user's current password.
+     *
+     * @param CHTTP_Request $request
+     *
+     * @return bool
+     */
+    protected function recallerMatches($request) {
+        $guard = $this->guard();
+        if (!method_exists($guard, 'getRecallerName')) {
+            return false;
+        }
+        $recaller = new CAuth_Recaller((string) $request->cookies->get($guard->getRecallerName()));
+
+        return $recaller->matchesPassword((string) $guard->user()->getAuthPassword());
+    }
+
+    protected function recallerPasswordHash($request) {
+        $guard = $this->guard();
+        if (!method_exists($guard, 'getRecallerName')) {
+            return null;
+        }
+        $parts = explode('|', (string) $request->cookies->get($guard->getRecallerName()), 3);
+
+        return isset($parts[2]) ? $parts[2] : null;
     }
 
     /**

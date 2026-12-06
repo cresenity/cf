@@ -4,10 +4,19 @@ use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Cookie;
 
 /**
- * EncryptCookies dan AddQueuedCookiesToResponse: tes karakterisasi perilaku saat ini.
+ * EncryptCookies dan AddQueuedCookiesToResponse: enkripsi/dekripsi, cookie array, rotasi kunci, flag partitioned.
  */
 class HttpEncryptCookiesDisabledForTest extends CHTTP_Cookie_Middleware_EncryptCookies {
     protected $except = ['polos'];
+}
+
+class HttpEncryptCookiesWithEncrypterForTest extends CHTTP_Cookie_Middleware_EncryptCookies {
+    /**
+     * @param CCrypt_Encrypter $encrypter
+     */
+    public function __construct(CCrypt_Encrypter $encrypter) {
+        $this->encrypter = $encrypter;
+    }
 }
 
 class HttpCookieMiddlewareTest extends TestCase {
@@ -105,13 +114,34 @@ class HttpCookieMiddlewareTest extends TestCase {
         $this->assertFalse($middleware->isDisabled('d'));
     }
 
-    public function testArrayCookiesFromTheClientAreLeftUntouched() {
+    public function testPlainArrayCookiesFromTheClientBecomeNull() {
         $seen = $this->seenByController(['daftar' => ['a' => 'mentah', 'b' => 'mentah2']]);
 
-        $this->assertSame(['a' => 'mentah', 'b' => 'mentah2'], $seen['daftar'], 'nilai array dari klien lolos tanpa dekripsi');
+        $this->assertNull($seen['daftar'], 'nilai array tanpa enkripsi ditolak');
     }
 
-    public function testThePartitionedFlagIsLostWhenACookieIsEncrypted() {
+    public function testEncryptedArrayCookiesAreDecryptedAndValidatedPerIndex() {
+        $seen = $this->seenByController(['daftar' => [
+            'a' => $this->encryptedValue('daftar[a]', 'satu'),
+            'b' => $this->encryptedValue('daftar[a]', 'salah-indeks'),
+        ]]);
+
+        $this->assertSame(['a' => 'satu', 'b' => null], $seen['daftar']);
+    }
+
+    public function testCookieEncryptedWithAPreviousKeyIsStillAccepted() {
+        $oldKey = str_repeat('a', 16);
+        $newKey = str_repeat('b', 16);
+        $encrypted = $this->encryptedValue('sesi', 'rahasia', new HttpEncryptCookiesWithEncrypterForTest(new CCrypt_Encrypter($oldKey)));
+
+        $rotated = new HttpEncryptCookiesWithEncrypterForTest((new CCrypt_Encrypter($newKey))->previousKeys([$oldKey]));
+        $this->assertSame('rahasia', $this->seenByController(['sesi' => $encrypted], $rotated)['sesi']);
+
+        $withoutOldKey = new HttpEncryptCookiesWithEncrypterForTest(new CCrypt_Encrypter($newKey));
+        $this->assertNull($this->seenByController(['sesi' => $encrypted], $withoutOldKey)['sesi']);
+    }
+
+    public function testThePartitionedFlagIsKeptWhenACookieIsEncrypted() {
         $middleware = new CHTTP_Cookie_Middleware_EncryptCookies();
         $response = $middleware->handle(CHTTP_Request::create('/x'), function () {
             $response = new CHTTP_Response('ok');
@@ -120,7 +150,7 @@ class HttpCookieMiddlewareTest extends TestCase {
             return $response;
         });
 
-        $this->assertFalse($response->headers->getCookies()[0]->isPartitioned(), 'duplicate() tidak membawa partitioned');
+        $this->assertTrue($response->headers->getCookies()[0]->isPartitioned());
     }
 
     public function testQueuedCookiesAreAddedToTheResponse() {

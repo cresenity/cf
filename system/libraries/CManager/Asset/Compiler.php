@@ -161,7 +161,8 @@ class CManager_Asset_Compiler {
     public function compile() {
         if ($this->needToRecompile()) {
             $dirname = dirname($this->outFile);
-            if (!is_dir($dirname)) {
+            // another request may create the same directory concurrently
+            if (!is_dir($dirname) && !CFile::makeDirectory($dirname, 0755, true, true) && !is_dir($dirname)) {
                 CFile::makeDirectory($dirname, 0755, true);
             }
 

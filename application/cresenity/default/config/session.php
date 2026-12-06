@@ -13,7 +13,7 @@ return [
      * Supported: "file", "cookie", "database", "apc",
      *            "memcached", "redis", "dynamodb", "array"
      */
-    'driver' => 'cookie',
+    'driver' => 'file',
     /**
      * Session storage parameter, used by drivers.
      */

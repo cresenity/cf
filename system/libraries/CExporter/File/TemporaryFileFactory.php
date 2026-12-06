@@ -54,7 +54,8 @@ class CExporter_File_TemporaryFileFactory {
         $temporaryPath .= DS . CTemporary::appFolder('exporter');
         $temporaryPath .= DS . date('Ymd');
         if (!CFile::isDirectory($temporaryPath)) {
-            CFile::makeDirectory($temporaryPath, 0755, true);
+            //force: proses lain bisa membuat folder yang sama bersamaan, dicek ulang di bawah
+            CFile::makeDirectory($temporaryPath, CExporter_File_LocalTemporaryFile::directoryMode(), true, true);
         }
         if (!CFile::isDirectory($temporaryPath)) {
             throw new \RuntimeException(sprintf('Directory "%s" was not created', $temporaryPath));

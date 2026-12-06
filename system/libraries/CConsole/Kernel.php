@@ -379,7 +379,22 @@ class CConsole_Kernel implements CConsole_KernelInterface {
      * @return void
      */
     protected function reportException($e) {
+        if ($this->isBrokenOutputException($e)) {
+            return;
+        }
         CException::exceptionHandler()->report($e);
+    }
+
+    /**
+     * Whether the exception only means the console output stream was closed by its reader.
+     *
+     * @param \Exception|\Throwable $e
+     *
+     * @return bool
+     */
+    protected function isBrokenOutputException($e) {
+        return $e instanceof Symfony\Component\Console\Exception\RuntimeException
+            && basename($e->getFile()) === 'StreamOutput.php';
     }
 
     /**

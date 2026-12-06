@@ -50,6 +50,22 @@ return [
     'key' => c::env('APP_KEY', 'base64:shKObGZASSmb2lrui0DronRaSRojcXeVpKbqfNMei/o='),
     'cipher' => 'AES-256-CBC',
     /**
+     * Keys from before a key rotation, still accepted for decryption (array or comma separated).
+     */
+    'previous_keys' => c::env('APP_PREVIOUS_KEYS', []),
+    /**
+     * Run CHTTP_Middleware_CleanInput on $_GET, $_POST and $_COOKIE; c::request() is never cleaned.
+     */
+    'clean_input' => true,
+    /**
+     * Verify the CSRF token on every non-reading web request; exclude paths with CHTTP_Middleware_VerifyCsrfToken::except().
+     */
+    'verify_csrf' => false,
+    /**
+     * Seconds an upload ajax url rendered for a guest stays valid; 0 never expires.
+     */
+    'upload_ajax_expiration' => 86400,
+    /**
      * This value determines the "environment" your application is currently
      * running in. This may determine how you prefer to configure various
      * services the application utilizes. Override this in your application config file.
@@ -97,6 +113,11 @@ return [
         'limiters' => [
             'login' => null,
         ],
+        'throttle' => [
+            'login' => ['max_attempts' => 5, 'decay_seconds' => 60],
+            'two_factor' => ['max_attempts' => 5, 'decay_seconds' => 60],
+        ],
+        'lowercase_username' => false,
 
     ],
     'model' => [

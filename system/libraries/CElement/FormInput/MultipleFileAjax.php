@@ -129,13 +129,18 @@ class CElement_FormInput_MultipleFileAjax extends CElement_FormInput {
             $ajaxName = str_replace('[', '-', $ajaxName);
             $ajaxName = str_replace(']', '-', $ajaxName);
 
-            $ajaxUrl = CAjax::createMethod()->setType(CAjax_Engine_FileUpload::class)
+            $ajaxMethod = CAjax::createMethod()->setType(CAjax_Engine_FileUpload::class)
                 ->setData('inputName', $ajaxName)
                 ->setData('allowedExtension', $this->allowedExtension)
                 ->setData('validationCallback', $this->validationCallback)
                 ->setData('withInfo', $this->withInfo)
-                ->setData('asFileAjax', $this->asFileAjax)
-                ->makeUrl();
+                ->setData('asFileAjax', $this->asFileAjax);
+            if (c::app()->isAuthEnabled() && c::app()->auth()->guard()->check()) {
+                $ajaxMethod->enableAuth();
+            } elseif ($expiration = (int) CF::config('app.upload_ajax_expiration', 86400)) {
+                $ajaxMethod->setExpiration(time() + $expiration);
+            }
+            $ajaxUrl = $ajaxMethod->makeUrl();
 
             $view->with('id', $this->id);
             $view->with('imgSrc', $this->imgSrc);

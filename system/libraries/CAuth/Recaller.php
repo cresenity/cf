@@ -47,6 +47,44 @@ class CAuth_Recaller {
     }
 
     /**
+     * Whether the cookie carries a password digest instead of the raw password hash.
+     *
+     * @return bool
+     */
+    public function hasDigest() {
+        $hash = $this->properString() ? (string) carr::get(explode('|', $this->recaller, 3), 2) : '';
+
+        return strlen($hash) === 64 && ctype_xdigit($hash);
+    }
+
+    /**
+     * Whether the cookie's password segment matches the given password hash, in either format.
+     *
+     * @param string $passwordHash
+     *
+     * @return bool
+     */
+    public function matchesPassword($passwordHash) {
+        if (!$this->properString() || count(explode('|', $this->recaller, 3)) < 3) {
+            return false;
+        }
+        $hash = (string) $this->hash();
+
+        return hash_equals(static::passwordDigest($passwordHash), $hash) || hash_equals((string) $passwordHash, $hash);
+    }
+
+    /**
+     * Digest of a password hash stored in the cookie in place of the hash itself.
+     *
+     * @param string $passwordHash
+     *
+     * @return string
+     */
+    public static function passwordDigest($passwordHash) {
+        return hash('sha256', (string) $passwordHash);
+    }
+
+    /**
      * Determine if the recaller is valid.
      *
      * @return bool

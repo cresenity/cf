@@ -36,6 +36,10 @@ return [
     'onesignal' => [
         'user_key' => c::env('ONESIGNAL_USER_KEY'),
     ],
+    'xendit' => [
+        // TLS verification for the Guzzle-based Xendit client: true, false, or a CA bundle path.
+        'verify' => c::env('XENDIT_SSL_VERIFY', true),
+    ],
     'wago' => [
         'token' => c::env('WAGO_TOKEN'),
     ],

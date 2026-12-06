@@ -175,6 +175,8 @@ if ($onExists) {
                                                 $('#<?php echo $id; ?>').trigger('change');
                                             });
                                         } else if (this.readyState == 4 && this.status != 200) {
+                                            $('#container-<?php echo $id; ?> .fileupload-preview').removeClass('loading spinner');
+                                            cresenity.message('error', <?php echo json_encode(c::__('element/upload.errorMessageUploadRejected')); ?>);
                                         }
                                     };
                                     xhr.open("post", '<?php echo $ajaxUrl; ?>');
@@ -212,6 +214,8 @@ if ($onExists) {
                                     });
 
                                 } else if (this.readyState == 4 && this.status != 200) {
+                                    $('#container-<?php echo $id; ?> .fileupload-preview').removeClass('loading spinner');
+                                    cresenity.message('error', <?php echo json_encode(c::__('element/upload.errorMessageUploadRejected')); ?>);
                                 }
                             };
                             xhr.open("post", '<?php echo $ajaxUrl; ?>');
