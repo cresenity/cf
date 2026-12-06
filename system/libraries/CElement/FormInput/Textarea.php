@@ -68,7 +68,7 @@ class CElement_FormInput_Textarea extends CElement_FormInput {
         $html->appendln($this->beforeHtml($indent));
 
         $html->append($this->pretag());
-        $html->append($this->value);
+        $html->append(c::e($this->value));
         $html->append($this->posttag());
 
         $html->appendln($this->afterHtml($indent));
