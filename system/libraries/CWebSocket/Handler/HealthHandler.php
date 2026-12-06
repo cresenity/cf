@@ -21,7 +21,7 @@ class CWebSocket_Handler_HealthHandler implements HttpServerInterface {
             json_encode(['ok' => true])
         );
 
-        c::tap($connection)->send(\GuzzleHttp\Psr7\str($response))->close();
+        c::tap($connection)->send(\GuzzleHttp\Psr7\Message::toString($response))->close();
     }
 
     /**
