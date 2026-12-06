@@ -112,7 +112,7 @@ class CElement_FormInput_Textarea_CKEditor extends CElement_FormInput_Textarea {
         if ($this->disabled) {
             $disabled = ' disabled="disabled"';
         }
-        $html->appendln('<textarea cols="' . $this->col . '" rows="' . $this->row . '" name="' . $this->name . '" id="' . $this->id . '" class="wysiwyg' . $classes . '" ' . $disabled . $readonly . $custom_css . '>' . $this->value . '</textarea>')->br();
+        $html->appendln('<textarea cols="' . $this->col . '" rows="' . $this->row . '" name="' . $this->name . '" id="' . $this->id . '" class="wysiwyg' . $classes . '" ' . $disabled . $readonly . $custom_css . '>' . c::e($this->value) . '</textarea>')->br();
 
         return $html->text();
     }
