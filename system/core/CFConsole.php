@@ -157,6 +157,12 @@ class CFConsole {
      * @return void
      */
     public static function execute() {
+        $error = static::domainError();
+        if ($error !== null) {
+            fwrite(STDERR, $error . PHP_EOL);
+
+            exit(1);
+        }
         $kernel = new CConsole_Kernel();
         $commands = array_merge(static::$defaultCommands, static::$commands);
         CConsole_Application::starting(function ($cfCli) use ($commands) {
@@ -171,6 +177,32 @@ class CFConsole {
         $kernel->terminate($input, $status);
 
         exit($status);
+    }
+
+    /**
+     * Validate the CLI domain: a given --domain must be registered for the current app, and production may require one.
+     *
+     * @return null|string error message
+     */
+    public static function domainError() {
+        $domain = CF::cliDomainOption();
+        if ($domain !== null) {
+            $data = CF::data($domain);
+            if (!$data) {
+                return 'Domain ' . $domain . ' is not registered in data/domain.';
+            }
+            $appCode = isset($data['app_code']) ? $data['app_code'] : null;
+            if (defined('CFCLI_APPCODE') && $appCode && $appCode !== constant('CFCLI_APPCODE')) {
+                return 'Domain ' . $domain . ' belongs to app ' . $appCode . ', not ' . constant('CFCLI_APPCODE') . '.';
+            }
+
+            return null;
+        }
+        if (CF::isProduction() && CF::config('console.domain_required') && substr((string) CF::domain(), -5) === '.test') {
+            return 'This server runs in production: pass --domain=<domain> (or env CF_DOMAIN) so the command uses the real domain instead of ' . CF::domain() . '.';
+        }
+
+        return null;
     }
 
     /**

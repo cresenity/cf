@@ -287,7 +287,17 @@ class CConsole_Application extends SymfonyApplication implements CConsole_Applic
     protected function getDefaultInputDefinition() {
         return c::tap(parent::getDefaultInputDefinition(), function ($definition) {
             $definition->addOption($this->getEnvironmentOption());
+            $definition->addOption($this->getDomainOption());
         });
+    }
+
+    /**
+     * Get the global domain option for the definition.
+     *
+     * @return \Symfony\Component\Console\Input\InputOption
+     */
+    protected function getDomainOption() {
+        return new InputOption('--domain', null, InputOption::VALUE_REQUIRED, 'The domain (data/domain) the command should run under');
     }
 
     /**
