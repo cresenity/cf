@@ -297,7 +297,7 @@ class CConsole_Application extends SymfonyApplication implements CConsole_Applic
      * @return \Symfony\Component\Console\Input\InputOption
      */
     protected function getDomainOption() {
-        return new InputOption('--domain', null, InputOption::VALUE_REQUIRED, 'The domain (data/domain) the command should run under');
+        return new InputOption('--domain', null, InputOption::VALUE_OPTIONAL, 'The domain (data/domain) the command should run under');
     }
 
     /**
