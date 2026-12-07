@@ -97,6 +97,22 @@ $batch = CQueue::dispatcher()->batch([
 })->name('ImportBatch')->dispatch();
 ```
 
+More callbacks and conditional dispatch:
+
+```php
+CQueue::dispatcher()->batch($jobs)
+    ->before(function (CQueue_Batch $batch) {
+        // Batch stored, jobs not queued yet
+    })->progress(function (CQueue_Batch $batch, $e = null) {
+        // After each job; also after a failed job when allowFailures() is on
+        $percent = $batch->progress();
+    })->dispatchIf($user->isActive());   // or dispatchUnless($condition)
+```
+
+`dispatchIf()`/`dispatchUnless()` return null when nothing was dispatched. A job without `CQueue_Trait_BatchableTrait` throws before any batch row is stored. A failing `before` callback is reported and does not stop the dispatch.
+
+Events: `CQueue_Event_BatchStarted` (first job recorded), `CQueue_Event_BatchFinished` (every job succeeded) and `CQueue_Event_BatchCanceled`, each carrying `$event->batch`, next to the existing `CQueue_Event_BatchDispatched`.
+
 ---
 
 ### Inspecting Batches

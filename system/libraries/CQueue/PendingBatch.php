@@ -135,6 +135,50 @@ class CQueue_PendingBatch {
     }
 
     /**
+     * Run a callback right after the batch is stored, before its jobs are queued.
+     *
+     * @param callable|Closure $callback receives the CQueue_Batch
+     *
+     * @return $this
+     */
+    public function before($callback) {
+        $this->options['before'][] = $callback instanceof Closure
+                    ? new CQueue_SerializableClosure($callback)
+                    : $callback;
+
+        return $this;
+    }
+
+    /**
+     * @return array
+     */
+    public function beforeCallbacks() {
+        return carr::get($this->options, 'before', []);
+    }
+
+    /**
+     * Run a callback after each job finishes (and after a failed job when failures are allowed).
+     *
+     * @param callable|Closure $callback receives the CQueue_Batch and the exception, if any
+     *
+     * @return $this
+     */
+    public function progress($callback) {
+        $this->options['progress'][] = $callback instanceof Closure
+                    ? new CQueue_SerializableClosure($callback)
+                    : $callback;
+
+        return $this;
+    }
+
+    /**
+     * @return array
+     */
+    public function progressCallbacks() {
+        return carr::get($this->options, 'progress', []);
+    }
+
+    /**
      * Indicate that the batch should not be cancelled when a job within the batch fails.
      *
      * @param bool $allowFailures
@@ -235,10 +279,11 @@ class CQueue_PendingBatch {
      * @return \CQueue_Batch
      */
     public function dispatch() {
+        $this->ensureJobsAreBatchable($this->jobs->all());
         $repository = CQueue::batchRepository();
 
         try {
-            $batch = $repository->store($this);
+            $batch = $this->store($repository);
             $batch = $batch->add($this->jobs);
         } catch (Throwable $e) {
             if (isset($batch)) {
@@ -258,9 +303,10 @@ class CQueue_PendingBatch {
      * @return \CQueue_Batch
      */
     public function dispatchAfterResponse() {
+        $this->ensureJobsAreBatchable($this->jobs->all());
         $repository = CQueue::batchRepository();
 
-        $batch = $repository->store($this);
+        $batch = $this->store($repository);
 
         if ($batch) {
             CF::terminating(function () use ($batch) {
@@ -269,6 +315,73 @@ class CQueue_PendingBatch {
         }
 
         return $batch;
+    }
+
+    /**
+     * Dispatch the batch when the condition is true.
+     *
+     * @param bool|Closure $condition
+     *
+     * @return null|CQueue_Batch
+     */
+    public function dispatchIf($condition) {
+        return c::value($condition) ? $this->dispatch() : null;
+    }
+
+    /**
+     * Dispatch the batch unless the condition is true.
+     *
+     * @param bool|Closure $condition
+     *
+     * @return null|CQueue_Batch
+     */
+    public function dispatchUnless($condition) {
+        return !c::value($condition) ? $this->dispatch() : null;
+    }
+
+    /**
+     * Store the batch and run the before callbacks; a failing callback is reported, not thrown.
+     *
+     * @param CQueue_BatchRepository $repository
+     *
+     * @return CQueue_Batch
+     */
+    protected function store($repository) {
+        $batch = $repository->store($this);
+        foreach ($this->beforeCallbacks() as $handler) {
+            try {
+                $handler instanceof CQueue_SerializableClosure ? $handler->__invoke($batch) : call_user_func($handler, $batch);
+            } catch (Throwable $e) {
+                c::report($e);
+            }
+        }
+
+        return $batch;
+    }
+
+    /**
+     * Fail early for a job that cannot carry a batch id, before a batch row is stored.
+     *
+     * @param array $jobs
+     *
+     * @throws RuntimeException
+     *
+     * @return void
+     */
+    protected function ensureJobsAreBatchable(array $jobs) {
+        foreach ($jobs as $job) {
+            if (is_array($job)) {
+                $this->ensureJobsAreBatchable($job);
+
+                continue;
+            }
+            if ($job instanceof Closure || !is_object($job)) {
+                continue;
+            }
+            if (!method_exists($job, 'withBatchId')) {
+                throw new RuntimeException(sprintf('Attempted to batch job [%s], but it does not use CQueue_Trait_BatchableTrait.', get_class($job)));
+            }
+        }
     }
 
     /**
