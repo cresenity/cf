@@ -87,32 +87,6 @@ $org = $app->org();
                                 <?php endif; ?>
 
                             </li>
-                            <?php if (CApp_Config::get('multilang')): ?>
-                                <li class="dropdown">
-
-                                    <a href="#" class="dropdown-toggle" data-toggle="dropdown">
-                                        <img style="padding-right:5px;display:inline-block;margin-top:-3px;" src="<?php echo curl::base(); ?>media/img/flags/<?php echo clang::getlang(); ?>.gif" />
-                                        <?php echo clang::current_lang_name(); ?>
-                                        <b class="caret"></b>
-                                    </a>
-
-                                    <ul class="dropdown-menu">
-                                        <?php
-                                        $list = clang::get_lang_list();
-                                        foreach ($list as $k => $v) {
-                                            $active = '';
-                                            if ($k == clang::getlang()) {
-                                                $active = 'active';
-                                            }
-                                            $img = '<img style="padding-right:10px;display:inline-block;margin-top:-3px;" src="' . curl::base() . 'media/img/flags/' . $k . '.gif" />';
-                                            echo '<li class="' . $active . '"><a href="' . curl::base() . 'cresenity/change_lang/' . $k . '" hreflang="' . $k . '">' . $img . ' ' . $v . '</a></li>';
-                                        }
-                                        ?>
-
-                                    </ul>
-
-                                </li>
-                            <?php endif; ?>
 
                             <li class="dropdown">
 

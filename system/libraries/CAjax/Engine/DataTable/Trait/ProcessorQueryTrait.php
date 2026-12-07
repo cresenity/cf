@@ -170,18 +170,23 @@ trait CAjax_Engine_DataTable_Trait_ProcessorQueryTrait {
             }
             // Quick Search
             $qs_cond = [];
-            if (isset($request['dttable_quick_search'])) {
+            if (isset($request['dttable_quick_search']) && is_string($request['dttable_quick_search'])) {
                 $qs_cond = json_decode($request['dttable_quick_search'], true);
             }
-            if (isset($qs_cond) && count($qs_cond) > 0) {
+            if (isset($qs_cond) && is_array($qs_cond) && count($qs_cond) > 0) {
                 foreach ($qs_cond as $qs_cond_k => $qs_cond_v) {
+                    if (!is_array($qs_cond_v) || !is_scalar(carr::get($qs_cond_v, 'value'))) {
+                        continue;
+                    }
                     $value = $qs_cond_v['value'];
                     $transforms = carr::get($qs_cond_v, 'transforms');
-                    if (strlen($transforms) > 0) {
+                    if (is_string($transforms) && strlen($transforms) > 0) {
                         $transforms = json_decode($transforms, true);
-
-                        foreach ($transforms as $transforms_k => $transforms_v) {
-                            $value = ctransform::{$transforms_v['func']}($value, true);
+                        foreach ((is_array($transforms) ? $transforms : []) as $transforms_k => $transforms_v) {
+                            $func = is_array($transforms_v) ? carr::get($transforms_v, 'func') : null;
+                            if (is_string($func) && method_exists(ctransform::class, $func)) {
+                                $value = ctransform::{$func}($value, true);
+                            }
                         }
                     }
 
