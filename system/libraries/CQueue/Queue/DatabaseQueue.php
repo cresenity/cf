@@ -64,6 +64,59 @@ class CQueue_Queue_DatabaseQueue extends CQueue_AbstractQueue {
     }
 
     /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function pendingSize($queue = null) {
+        return $this->database->table($this->table)
+            ->where('name', $this->getQueue($queue))
+            ->whereNull('reserved_at')
+            ->where('available_at', '<=', date('Y-m-d H:i:s', $this->currentTime()))
+            ->count();
+    }
+
+    /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function delayedSize($queue = null) {
+        return $this->database->table($this->table)
+            ->where('name', $this->getQueue($queue))
+            ->whereNull('reserved_at')
+            ->where('available_at', '>', date('Y-m-d H:i:s', $this->currentTime()))
+            ->count();
+    }
+
+    /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function reservedSize($queue = null) {
+        return $this->database->table($this->table)
+            ->where('name', $this->getQueue($queue))
+            ->whereNotNull('reserved_at')
+            ->count();
+    }
+
+    /**
+     * @param null|string $queue
+     *
+     * @return null|int
+     */
+    public function creationTimeOfOldestPendingJob($queue = null) {
+        $created = $this->database->table($this->table)
+            ->where('name', $this->getQueue($queue))
+            ->whereNull('reserved_at')
+            ->where('available_at', '<=', date('Y-m-d H:i:s', $this->currentTime()))
+            ->min('created');
+
+        return $created ? strtotime($created) : null;
+    }
+
+    /**
      * Push a new job onto the queue.
      *
      * @param string      $job

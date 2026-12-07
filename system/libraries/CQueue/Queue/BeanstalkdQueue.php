@@ -65,6 +65,24 @@ class CQueue_Queue_BeanstalkdQueue extends CQueue_AbstractQueue {
     }
 
     /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function delayedSize($queue = null) {
+        return (int) $this->pheanstalk->statsTube($this->getQueue($queue))->current_jobs_delayed;
+    }
+
+    /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function reservedSize($queue = null) {
+        return (int) $this->pheanstalk->statsTube($this->getQueue($queue))->current_jobs_reserved;
+    }
+
+    /**
      * Push a new job onto the queue.
      *
      * @param string      $job

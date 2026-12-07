@@ -96,6 +96,42 @@ class CQueue_Queue_SqsQueue extends CQueue_AbstractQueue {
     }
 
     /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function delayedSize($queue = null) {
+        return $this->approximateAttribute($queue, 'ApproximateNumberOfMessagesDelayed');
+    }
+
+    /**
+     * Messages received by a worker and not yet deleted (in flight).
+     *
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function reservedSize($queue = null) {
+        return $this->approximateAttribute($queue, 'ApproximateNumberOfMessagesNotVisible');
+    }
+
+    /**
+     * @param null|string $queue
+     * @param string      $name
+     *
+     * @return int
+     */
+    protected function approximateAttribute($queue, $name) {
+        $response = $this->sqs->getQueueAttributes([
+            'QueueUrl' => $this->getQueue($queue),
+            'AttributeNames' => [$name],
+        ]);
+        $attributes = $response->get('Attributes');
+
+        return (int) carr::get($attributes, $name, 0);
+    }
+
+    /**
      * Push a new job onto the queue.
      *
      * @param string      $job
