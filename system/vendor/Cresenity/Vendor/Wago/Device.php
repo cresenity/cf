@@ -99,18 +99,22 @@ class Device {
     }
 
     /**
-     * @param string     $url
-     * @param null|mixed $name
+     * @param string      $url
+     * @param null|string $name    endpoint tambahan; kosong = endpoint utama
+     * @param null|int    $version versi payload, 2 = tanpa raw/_data dengan message.normalized
      *
      * @return array
      */
-    public function setWebhook($url, $name = null) {
+    public function setWebhook($url, $name = null, $version = null) {
         $options = [
             'endpoint' => $url
         ];
 
         if ($name) {
             $options['name'] = $name;
+        }
+        if ($version) {
+            $options['version'] = (int) $version;
         }
 
         return $this->handleResponse($this->client->post('webhook/set', $options));
