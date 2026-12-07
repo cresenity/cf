@@ -44,7 +44,7 @@ class CAjax_Engine_SelectSearch_Processor_Query extends CAjax_Engine_SelectSearc
         $sLimit = '';
         if (strlen($limit) > 0) {
             if (strlen($page) > 0) {
-                $sLimit = 'LIMIT ' . ((intval($page) - 1) * 10) . ', ' . intval($limit);
+                $sLimit = 'LIMIT ' . ((intval($page) - 1) * intval($limit)) . ', ' . intval($limit);
             } else {
                 $sLimit = 'LIMIT ' . intval($limit);
             }
