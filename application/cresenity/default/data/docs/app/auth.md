@@ -170,6 +170,48 @@ CApp_Auth::updateUserPasswordsUsing(function ($user, array $input) {
 });
 ```
 
+### Forgot and Reset Password
+
+`CApp_Auth_PasswordReset` runs both steps on top of the password broker (`auth.passwords`, table `password_resets` by default). The user model implements `CAuth_Contract_CanResetPasswordInterface`; `CAuth_Concern_CanResetPasswordTrait` provides it, reading the `email` column and sending `CApp_Auth_Mail_ResetPassword`.
+
+```php
+class MyModel_User extends CModel implements CAuth_AuthenticatableInterface, CAuth_Contract_CanResetPasswordInterface {
+    use CAuth_Concern_AuthenticatableTrait;
+    use CAuth_Concern_CanResetPasswordTrait;
+}
+
+// step 1: send the link
+$status = CApp_Auth_PasswordReset::make()
+    ->throttle(c::request()->ip(), 5, 3600)          // optional, per key
+    ->sendLink(c::request()->post('email'));
+$status = CApp_Auth_PasswordReset::publicStatus($status);   // unknown account reads as sent
+
+// step 2: the page the link opens posts token, email, password, password_confirmation
+$db = c::db();
+$db->begin();
+try {
+    $status = CApp_Auth_PasswordReset::make()->reset(c::request()->post());
+    $db->commit();
+} catch (CValidation_Exception $e) {
+    $db->rollback();
+}
+```
+
+Both methods return the broker status: `CAuth_Password_Broker::RESET_LINK_SENT`, `PASSWORD_RESET`, `INVALID_USER`, `INVALID_TOKEN`, `RESET_THROTTLED`, plus `CApp_Auth_PasswordReset::TOO_MANY_ATTEMPTS` when `throttle()` is exceeded (`availableIn()` gives the seconds left). The service maps status to no response; the controller decides between JSON and a redirect. `reset()` validates with `CApp_Auth_PasswordRule` (`setPasswordRules()` replaces it), stores the hash, sets a new remember token and fires `CAuth_Event_PasswordReset`. `setEmailAttribute()` and `setPasswordAttribute()` change the columns used.
+
+The link defaults to `auth/password/reset/{token}?email=...`. Routes differ per app, so set your own, and register a side effect run after the hash is saved:
+
+```php
+CApp_Auth::createResetUrlUsing(function ($user, $token) {
+    return c::url('app/password/reset/' . $token) . '?email=' . rawurlencode($user->getEmailForPasswordReset());
+});
+CApp_Auth::resetUserPasswordsUsing(function ($user, array $input) {
+    // e.g. sync the new password to another system
+});
+```
+
+To send a different email, override `sendPasswordResetNotification($token)` on the model.
+
 ### Auth Features
 
 `app.auth.features` in `config/app.php` is a **list** of feature names, built from `CApp_Auth_Features`:
