@@ -123,3 +123,26 @@ php cf queue:run
 ```
 
 Or configure a daemon to process queued jobs continuously. See [Daemon](/docs/module/daemon).
+
+### Monitoring and Pausing
+
+Each queue driver reports more than `size()`: `pendingSize()` (ready to run), `delayedSize()`, `reservedSize()` (taken by a worker) and `creationTimeOfOldestPendingJob()` (Unix timestamp, or null when unknown):
+
+```php
+$queue = CQueue::queuer()->connection('redis');
+$queue->pendingSize('default');
+$queue->creationTimeOfOldestPendingJob('default');
+```
+
+Database, Redis, Beanstalkd and SQS fill all four; other drivers report `size()` as pending, 0 for the rest and null for the oldest job. Redis reads the age from the payload's `createdAt`, which jobs pushed before it existed do not carry.
+
+`phpcf queue:monitor` prints these numbers and fires `CQueue_Event_QueueBusy` (connection, queue, size, age of the oldest pending job) for each queue over a threshold, so a listener can send an alert. Schedule it from cron:
+
+```bash
+phpcf queue:monitor redis:default,database:mail --max=500 --max-age=600
+phpcf queue:monitor --json
+```
+
+A queue without `connection:` uses `queue.default`; with no argument the default queue of that connection is checked. `--max` (default 1000) compares against `size()`, `--max-age` against the oldest pending job in seconds.
+
+Workers skip paused queues. `CQueue::queuer()->pause($connection, $queue)`, `pauseFor(...)` and `resume(...)` work per queue; `pauseAll($connection)` stops every queue on a connection and `resumeAll($connection)` lifts it, leaving queues paused one by one still paused.

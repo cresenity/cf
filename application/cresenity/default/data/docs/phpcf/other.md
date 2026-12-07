@@ -21,6 +21,7 @@
 |---------|-----------|
 | `phpcf queue:clear` | Delete every job from the queue |
 | `phpcf queue:failed` | List the failed jobs |
+| `phpcf queue:monitor` | Show pending, delayed and reserved jobs per queue and fire `CQueue_Event_QueueBusy` over a threshold |
 | `phpcf queue:prune-batches` | Prune stale batch entries |
 
 ### Translation
