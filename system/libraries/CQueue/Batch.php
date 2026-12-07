@@ -227,25 +227,60 @@ class CQueue_Batch implements Arrayable, JsonSerializable {
      */
     public function recordSuccessfulJob($jobId) {
         $counts = $this->decrementPendingJobs($jobId);
+        if ($this->isFirstJobProcessed($counts)) {
+            CEvent::dispatch(new CQueue_Event_BatchStarted($this->fresh()));
+        }
+
+        if ($this->hasProgressCallbacks()) {
+            $this->invokeCallbacks('progress');
+        }
+
         if ($counts->pendingJobs === 0) {
             $this->repository->markAsFinished($this->id);
+            CEvent::dispatch(new CQueue_Event_BatchFinished($this->fresh()));
         }
 
         if ($counts->pendingJobs === 0 && $this->hasThenCallbacks()) {
-            $batch = $this->fresh();
-
-            c::collect($this->options['then'])->each(function ($handler) use ($batch) {
-                $this->invokeHandlerCallback($handler, $batch);
-            });
+            $this->invokeCallbacks('then');
         }
 
         if ($counts->allJobsHaveRanExactlyOnce() && $this->hasFinallyCallbacks()) {
-            $batch = $this->fresh();
-
-            c::collect($this->options['finally'])->each(function ($handler) use ($batch) {
-                $this->invokeHandlerCallback($handler, $batch);
-            });
+            $this->invokeCallbacks('finally');
         }
+    }
+
+    /**
+     * Whether the counts show this is the first job of the batch to be recorded.
+     *
+     * @param CQueue_UpdatedBatchJobCounts $counts
+     *
+     * @return bool
+     */
+    public function isFirstJobProcessed($counts) {
+        return ((int) $this->totalJobs - (int) $counts->pendingJobs) + (int) $counts->failedJobs === 1;
+    }
+
+    /**
+     * @return bool
+     */
+    public function hasProgressCallbacks() {
+        return isset($this->options['progress']) && !empty($this->options['progress']);
+    }
+
+    /**
+     * Run the stored callbacks of one type against a fresh copy of the batch.
+     *
+     * @param string          $type then, catch, finally or progress
+     * @param null|\Throwable $e
+     *
+     * @return void
+     */
+    public function invokeCallbacks($type, $e = null) {
+        $batch = $this->fresh();
+
+        c::collect(carr::get($this->options, $type, []))->each(function ($handler) use ($batch, $e) {
+            $this->invokeHandlerCallback($handler, $batch, $e);
+        });
     }
 
     /**
@@ -305,25 +340,24 @@ class CQueue_Batch implements Arrayable, JsonSerializable {
      */
     public function recordFailedJob($jobId, $e) {
         $counts = $this->incrementFailedJobs($jobId);
+        if ($this->isFirstJobProcessed($counts)) {
+            CEvent::dispatch(new CQueue_Event_BatchStarted($this->fresh()));
+        }
 
         if ($counts->failedJobs === 1 && !$this->allowsFailures()) {
             $this->cancel();
         }
 
-        if ($counts->failedJobs === 1 && $this->hasCatchCallbacks()) {
-            $batch = $this->fresh();
+        if ($this->hasProgressCallbacks() && $this->allowsFailures()) {
+            $this->invokeCallbacks('progress', $e);
+        }
 
-            c::collect($this->options['catch'])->each(function ($handler) use ($batch, $e) {
-                $this->invokeHandlerCallback($handler, $batch, $e);
-            });
+        if ($counts->failedJobs === 1 && $this->hasCatchCallbacks()) {
+            $this->invokeCallbacks('catch', $e);
         }
 
         if ($counts->allJobsHaveRanExactlyOnce() && $this->hasFinallyCallbacks()) {
-            $batch = $this->fresh();
-
-            c::collect($this->options['finally'])->each(function ($handler) use ($batch, $e) {
-                $this->invokeHandlerCallback($handler, $batch, $e);
-            });
+            $this->invokeCallbacks('finally', $e);
         }
     }
 
@@ -363,6 +397,7 @@ class CQueue_Batch implements Arrayable, JsonSerializable {
      */
     public function cancel() {
         $this->repository->cancel($this->id);
+        CEvent::dispatch(new CQueue_Event_BatchCanceled($this->fresh()));
     }
 
     /**
