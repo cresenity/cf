@@ -379,6 +379,55 @@ class CRouting_UrlGenerator {
     }
 
     /**
+     * Create a signed URL for a path, verifiable with hasValidSignature().
+     *
+     * @param string                                    $path       without a query string
+     * @param array                                     $parameters query parameters
+     * @param null|\DateTimeInterface|\DateInterval|int $expiration
+     * @param bool                                      $absolute
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @return string
+     */
+    public function signedUrl($path, $parameters = [], $expiration = null, $absolute = true) {
+        $parameters = carr::wrap($parameters);
+
+        if (array_key_exists('signature', $parameters)) {
+            throw new InvalidArgumentException('"Signature" is a reserved parameter when generating signed URLs.');
+        }
+
+        if ($expiration) {
+            $parameters = $parameters + ['expires' => $this->availableAt($expiration)];
+        }
+
+        ksort($parameters);
+
+        $url = $absolute ? $this->to($path) : '/' . trim($path, '/');
+        $query = carr::query($parameters);
+        if ($query !== '') {
+            $url .= '?' . $query;
+        }
+        $signature = hash_hmac('sha256', $url, call_user_func($this->keyResolver));
+
+        return $url . ($query !== '' ? '&' : '?') . 'signature=' . $signature;
+    }
+
+    /**
+     * Create a signed URL for a path that expires.
+     *
+     * @param string                               $path
+     * @param \DateTimeInterface|\DateInterval|int $expiration
+     * @param array                                $parameters
+     * @param bool                                 $absolute
+     *
+     * @return string
+     */
+    public function temporarySignedUrl($path, $expiration, $parameters = [], $absolute = true) {
+        return $this->signedUrl($path, $parameters, $expiration, $absolute);
+    }
+
+    /**
      * Determine if the given request has a valid signature.
      *
      * @param CHTTP_Request $request
