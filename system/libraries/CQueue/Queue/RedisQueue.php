@@ -84,6 +84,50 @@ class CQueue_Queue_RedisQueue extends CQueue_AbstractQueue implements CQueue_Con
     }
 
     /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function pendingSize($queue = null) {
+        return (int) $this->getConnection()->llen($this->getQueue($queue));
+    }
+
+    /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function delayedSize($queue = null) {
+        return (int) $this->getConnection()->zcard($this->getQueue($queue) . ':delayed');
+    }
+
+    /**
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function reservedSize($queue = null) {
+        return (int) $this->getConnection()->zcard($this->getQueue($queue) . ':reserved');
+    }
+
+    /**
+     * Read from the payload's createdAt; jobs pushed before that key existed give null.
+     *
+     * @param null|string $queue
+     *
+     * @return null|int
+     */
+    public function creationTimeOfOldestPendingJob($queue = null) {
+        $payload = $this->getConnection()->lindex($this->getQueue($queue), 0);
+        if (!is_string($payload)) {
+            return null;
+        }
+        $decoded = json_decode($payload, true);
+
+        return is_array($decoded) && isset($decoded['createdAt']) ? (int) $decoded['createdAt'] : null;
+    }
+
+    /**
      * Push an array of jobs onto the queue.
      *
      * @param array       $jobs

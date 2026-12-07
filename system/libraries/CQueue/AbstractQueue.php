@@ -128,6 +128,7 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
         $payload = $this->withCreatePayloadHooks($queue, [
             'uuid' => (string) cstr::uuid(),
             'displayName' => $this->getDisplayName($job),
+            'createdAt' => CCarbon::now()->getTimestamp(),
             'job' => 'CQueue_CallQueuedHandler@call',
             'maxTries' => isset($job->tries) ? $job->tries : null,
             'maxExceptions' => isset($job->maxExceptions) ? ($job->maxExceptions ?: false) : false,
@@ -233,6 +234,7 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
         return $this->withCreatePayloadHooks($queue, [
             'uuid' => (string) cstr::uuid(),
             'displayName' => is_string($job) ? explode('@', $job)[0] : null,
+            'createdAt' => CCarbon::now()->getTimestamp(),
             'job' => $job,
             'maxTries' => null,
             'maxExceptions' => null,
@@ -372,5 +374,49 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
      */
     public function setContainer(CContainer_Container $container) {
         $this->container = $container;
+    }
+
+    /**
+     * Number of jobs ready to run.
+     *
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function pendingSize($queue = null) {
+        return (int) $this->size($queue);
+    }
+
+    /**
+     * Number of jobs waiting for their delay to pass.
+     *
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function delayedSize($queue = null) {
+        return 0;
+    }
+
+    /**
+     * Number of jobs reserved by a worker.
+     *
+     * @param null|string $queue
+     *
+     * @return int
+     */
+    public function reservedSize($queue = null) {
+        return 0;
+    }
+
+    /**
+     * Unix timestamp of the oldest job ready to run, null when unknown or empty.
+     *
+     * @param null|string $queue
+     *
+     * @return null|int
+     */
+    public function creationTimeOfOldestPendingJob($queue = null) {
+        return null;
     }
 }
