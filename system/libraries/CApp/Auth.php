@@ -44,6 +44,13 @@ class CApp_Auth {
     public static $createResetUrlUsingCallback;
 
     /**
+     * Builds the link in the email verification message, receiving the user.
+     *
+     * @var null|callable
+     */
+    public static $createVerifyUrlUsingCallback;
+
+    /**
      * @var null|callable|string
      */
     protected $loginView;
@@ -190,6 +197,17 @@ class CApp_Auth {
      */
     public static function createResetUrlUsing($callback) {
         static::$createResetUrlUsingCallback = $callback;
+    }
+
+    /**
+     * Register the builder of the email verification link, receiving the user.
+     *
+     * @param null|callable $callback
+     *
+     * @return void
+     */
+    public static function createVerifyUrlUsing($callback) {
+        static::$createVerifyUrlUsingCallback = $callback;
     }
 
     /**

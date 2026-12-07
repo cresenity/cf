@@ -127,6 +127,11 @@ return [
 
     'password_timeout' => 10800,
 
+    // minutes an email verification link (CApp_Auth_EmailVerification) stays valid
+    'verification' => [
+        'expire' => 60,
+    ],
+
     'impersonate' => [
         /**
          * The session key used to store the original user id.
