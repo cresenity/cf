@@ -3,6 +3,8 @@
 defined('SYSPATH') or die('No direct access allowed.');
 
 class CAjax_Engine_SelectSearch_Parameter {
+    const DEFAULT_PAGE_SIZE = 10;
+
     protected $requestGet;
 
     protected $processor;
@@ -13,19 +15,27 @@ class CAjax_Engine_SelectSearch_Parameter {
     }
 
     public function pageSize() {
-        return carr::get($this->requestGet, 'limit');
+        $pageSize = carr::get($this->requestGet, 'limit');
+
+        return is_numeric($pageSize) && $pageSize >= 1 ? (int) $pageSize : static::DEFAULT_PAGE_SIZE;
     }
 
     public function page() {
-        return carr::get($this->requestGet, 'page', 1);
+        $page = carr::get($this->requestGet, 'page', 1);
+
+        return is_numeric($page) && $page >= 1 ? (int) $page : 1;
     }
 
     public function searchTerm() {
-        return carr::get($this->requestGet, 'q', carr::get($this->requestGet, 'term', ''));
+        $term = carr::get($this->requestGet, 'q', carr::get($this->requestGet, 'term', ''));
+
+        return is_scalar($term) ? (string) $term : '';
     }
 
     public function callback() {
-        return carr::get($this->requestGet, 'callback');
+        $callback = carr::get($this->requestGet, 'callback');
+
+        return is_string($callback) && preg_match('/^[A-Za-z_$][\w$.]*$/', $callback) ? $callback : null;
     }
 
     public function id() {
