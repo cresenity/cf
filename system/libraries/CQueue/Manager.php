@@ -330,7 +330,52 @@ class CQueue_Manager implements CQueue_FactoryInterface, CQueue_Contract_Monitor
      * @return bool
      */
     public function isPaused($connection, $queue) {
-        return (bool) c::cache()->store()->get($this->pausedCacheKey($connection, $queue), false);
+        return $this->isAllPaused($connection)
+            || (bool) c::cache()->store()->get($this->pausedCacheKey($connection, $queue), false);
+    }
+
+    /**
+     * Cache key holding the paused state of a whole connection.
+     *
+     * @param string $connection
+     *
+     * @return string
+     */
+    protected function pausedAllCacheKey($connection) {
+        return 'cresenity:queue:paused-all:' . $connection;
+    }
+
+    /**
+     * Pause every queue on a connection; per-queue pauses are kept for resumeAll().
+     *
+     * @param string $connection
+     *
+     * @return void
+     */
+    public function pauseAll($connection) {
+        c::cache()->store()->forever($this->pausedAllCacheKey($connection), true);
+        $this->dispatcher->dispatch(new CQueue_Event_QueuePaused($connection, '*'));
+    }
+
+    /**
+     * Lift pauseAll(); queues paused one by one stay paused.
+     *
+     * @param string $connection
+     *
+     * @return void
+     */
+    public function resumeAll($connection) {
+        c::cache()->store()->forget($this->pausedAllCacheKey($connection));
+        $this->dispatcher->dispatch(new CQueue_Event_QueueResumed($connection, '*'));
+    }
+
+    /**
+     * @param string $connection
+     *
+     * @return bool
+     */
+    public function isAllPaused($connection) {
+        return (bool) c::cache()->store()->get($this->pausedAllCacheKey($connection), false);
     }
 
     /**
@@ -342,6 +387,9 @@ class CQueue_Manager implements CQueue_FactoryInterface, CQueue_Contract_Monitor
      * @return array
      */
     public function getPausedQueues($connection, $queueList) {
+        if ($this->isAllPaused($connection)) {
+            return array_values($queueList);
+        }
         $keyList = [];
         foreach ($queueList as $queue) {
             $keyList[$queue] = $this->pausedCacheKey($connection, $queue);
