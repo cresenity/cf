@@ -212,6 +212,29 @@ CApp_Auth::resetUserPasswordsUsing(function ($user, array $input) {
 
 To send a different email, override `sendPasswordResetNotification($token)` on the model.
 
+### Email Verification
+
+A user model implementing `CAuth_Contract_HasVerifyEmailInterface` with `CAuth_Concern_MustVerifyEmailTrait` (an `email_verified_at` column) gets a working `sendEmailVerificationNotification()`: it sends `CApp_Auth_Mail_VerifyEmail` with a signed link valid for `auth.verification.expire` minutes (60). `CApp_Auth_EmailVerification` wraps both steps:
+
+```php
+// resend from a "verify your email" page
+$status = CApp_Auth_EmailVerification::make()
+    ->throttle('verify:' . $user->getAuthIdentifier(), 6, 3600)   // optional
+    ->send($user);   // VERIFICATION_LINK_SENT, ALREADY_VERIFIED or TOO_MANY_ATTEMPTS
+
+// the page the link opens, default path auth/email/verify/{id}/{hash}, with the user logged in
+public function verify($id = null, $hash = null) {
+    $status = CApp_Auth_EmailVerification::make()->verify(c::auth()->user(), $id, $hash);
+    // VERIFIED, ALREADY_VERIFIED or INVALID_LINK (bad signature, expired, other user or other email)
+}
+```
+
+`verify()` checks the request signature, the user id and the sha1 of the email, then calls `markEmailAsVerified()` and fires `CAuth_Event_Verified`. Point the link at your own route with `CApp_Auth::createVerifyUrlUsing(function ($user) { ... })`; build it with `c::url()->temporarySignedUrl($path, $expiration)` to keep the signature check, or call `setCheckSignature(false)` on a link that is not signed.
+
+`CAuth_Middleware_EnsureEmailIsVerified` blocks users without a verified email: JSON requests get a 403, others are redirected to `auth/email/verify` or the path given with `CAuth_Middleware_EnsureEmailIsVerified::redirectTo('app/verify')`.
+
+Signed links work for any path, not only named routes: `c::url()->signedUrl($path, $query)` and `temporarySignedUrl($path, $expiration, $query)`, checked with `c::request()->hasValidSignature()`. The signature uses `app.key`, so set a unique `APP_KEY` per app.
+
 ### Auth Features
 
 `app.auth.features` in `config/app.php` is a **list** of feature names, built from `CApp_Auth_Features`:
@@ -235,8 +258,9 @@ Most entries are only flags: listing one does not turn anything on by itself. Wh
 |---|---|
 | `twoFactorAuthentication()` | Read by the built-in login pipeline (challenge step) and by `optionEnabled()`; see [Two Factor Authentication](/docs/page/app/two-factor) |
 | `updatePasswords()` | Flag only; use `CApp_Auth_Action_UpdateUserPassword` (see Updating a Password above) |
-| `resetPasswords()` | Flag only; `CAuth_Password_Broker` provides reset tokens, the pages and controller are the app's own |
-| `registration()`, `emailVerification()`, `updateProfileInformation()`, `teams()`, `profilePhotos()` | Flag only, no framework implementation |
+| `resetPasswords()` | Flag only; use `CApp_Auth_PasswordReset` (see Forgot and Reset Password above), the pages and controller are the app's own |
+| `emailVerification()` | Flag only; use `CApp_Auth_EmailVerification` (see Email Verification above) |
+| `registration()`, `updateProfileInformation()`, `teams()`, `profilePhotos()` | Flag only, no framework implementation |
 
 Check a flag in your own code with `CApp_Auth_Features::enabled(CApp_Auth_Features::registration())`.
 
