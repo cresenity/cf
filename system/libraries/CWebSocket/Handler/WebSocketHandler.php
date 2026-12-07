@@ -70,6 +70,8 @@ class CWebSocket_Handler_WebSocketHandler implements MessageComponentInterface {
         if (!isset($connection->app)) {
             return;
         }
+        // Any client frame proves liveness, not only pusher:ping.
+        $connection->lastPongedAt = \Carbon\Carbon::now();
 
         CWebSocket_PusherMessageFactory::createForMessage(
             $message,
