@@ -414,6 +414,8 @@ class CWebSocket_ChannelManager_LocalChannelManager implements CWebSocket_Contra
      * @return \React\Promise\PromiseInterface[bool]
      */
     public function connectionPonged(ConnectionInterface $connection) {
+        $connection->lastPongedAt = Carbon::now();
+
         return $this->pongConnectionInChannels($connection);
     }
 
@@ -429,6 +431,9 @@ class CWebSocket_ChannelManager_LocalChannelManager implements CWebSocket_Contra
                     $promises = [];
 
                     foreach ($connections as $connection) {
+                        if (!isset($connection->lastPongedAt)) {
+                            continue;
+                        }
                         $differenceInSeconds = $connection->lastPongedAt->diffInSeconds(Carbon::now());
 
                         if ($differenceInSeconds > 120) {
@@ -439,6 +444,12 @@ class CWebSocket_ChannelManager_LocalChannelManager implements CWebSocket_Contra
                     return all($promises);
                 })->then(function () {
                     $this->lock()->release();
+
+                    return true;
+                }, function () {
+                    $this->lock()->release();
+
+                    return false;
                 });
         });
         // if (!$this->lock()->acquire()) {
