@@ -22,7 +22,7 @@ class CAjax_Engine_FileUpload extends CAjax_Engine {
         $errMessage = '';
 
         try {
-            if (isset($_FILES[$inputName], $_FILES[$inputName]['name'])) {
+            if (isset($_FILES[$inputName], $_FILES[$inputName]['name']) && is_array($_FILES[$inputName]['name'])) {
                 for ($i = 0; $i < count($_FILES[$inputName]['name']); $i++) {
                     $fileName = $_FILES[$inputName]['name'][$i];
                     //$fileSize = $_FILES[$inputName]['size'][$i];
