@@ -30,6 +30,20 @@ class CApp_Auth {
     public static $updateUserPasswordsUsingCallback;
 
     /**
+     * Side effect run after CApp_Auth_PasswordReset stores a new password.
+     *
+     * @var null|callable
+     */
+    public static $resetUserPasswordsUsingCallback;
+
+    /**
+     * Builds the link in the password reset email, receiving the user and the token.
+     *
+     * @var null|callable
+     */
+    public static $createResetUrlUsingCallback;
+
+    /**
      * @var null|callable|string
      */
     protected $loginView;
@@ -154,6 +168,28 @@ class CApp_Auth {
      */
     public static function updateUserPasswordsUsing($callback) {
         static::$updateUserPasswordsUsingCallback = $callback;
+    }
+
+    /**
+     * Register a callback run after a password reset, receiving the user and the input.
+     *
+     * @param null|callable $callback
+     *
+     * @return void
+     */
+    public static function resetUserPasswordsUsing($callback) {
+        static::$resetUserPasswordsUsingCallback = $callback;
+    }
+
+    /**
+     * Register the builder of the password reset link, receiving the user and the token.
+     *
+     * @param null|callable $callback
+     *
+     * @return void
+     */
+    public static function createResetUrlUsing($callback) {
+        static::$createResetUrlUsingCallback = $callback;
     }
 
     /**
