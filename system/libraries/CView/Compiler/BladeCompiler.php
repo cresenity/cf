@@ -175,6 +175,9 @@ class CView_Compiler_BladeCompiler extends CView_CompilerAbstract implements CVi
         if (static::$instance == null) {
             static::$instance = new static();
             $callbacks = static::$resolvingCallbacks;
+            if (class_exists('CView', false)) {
+                $callbacks = array_merge(CView::pullBladeResolvingCallbacks(), $callbacks);
+            }
             static::$resolvingCallbacks = [];
             foreach ($callbacks as $callback) {
                 $callback(static::$instance);
