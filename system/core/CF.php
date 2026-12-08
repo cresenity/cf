@@ -925,14 +925,14 @@ final class CF {
                 // Search in reverse, for merging
                 $paths = array_reverse($paths);
                 foreach ($paths as $path) {
-                    if (static::isFile($path . $search)) {
+                    if (static::isFile($path . $search, $reload)) {
                         // A matching file has been found
                         $found[] = $path . $search;
                     }
                 }
             } else {
                 foreach ($paths as $path) {
-                    if (static::isFile($path . $search)) {
+                    if (static::isFile($path . $search, $reload)) {
                         // A matching file has been found
                         $found = $path . $search;
 
@@ -962,13 +962,21 @@ final class CF {
      * Checks if given data is file, handles mixed input.
      *
      * @param mixed $value
+     * @param bool  $reload
      *
      * @return bool
      */
-    private static function isFile($value) {
+    private static function isFile($value, $reload = false) {
         $value = strval(str_replace("\0", '', $value));
+        // Folder yang tidak ada dicache per proses, sehingga lookup ke folder kosong tidak mengulang stat.
+        $cacheKey = 'is_dir.' . dirname($value);
+        $isDir = $reload ? null : static::getInternalCache($cacheKey);
+        if ($isDir === null) {
+            $isDir = is_dir(dirname($value));
+            static::setInternalCache($cacheKey, $isDir);
+        }
 
-        return is_file($value);
+        return $isDir && is_file($value);
     }
 
     /**
