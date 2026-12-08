@@ -1269,7 +1269,7 @@ final class CF {
     public static function modules($domain = null) {
         $data = self::data($domain);
 
-        return isset($data['modules']) ? $data['modules'] : ['cresenity'];
+        return isset($data['modules']) ? $data['modules'] : [];
     }
 
     /**
