@@ -145,9 +145,8 @@ class CManager_Asset {
         // ";
 
         $js .= CJavascript::compile();
-        $bar = CDebug::bar();
-        if ($bar->isEnabled()) {
-            $js .= $bar->getJavascriptReplaceCode();
+        if (CDebug::isBarEnabled()) {
+            $js .= CDebug::bar()->getJavascriptReplaceCode();
         }
 
         return $js_before . $js . PHP_EOL . ';' . PHP_EOL;

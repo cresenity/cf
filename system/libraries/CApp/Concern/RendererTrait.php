@@ -347,7 +347,7 @@ HTML;
             }
         }
         /** @var CApp $this */
-        if (CDebug::bar()->isEnabled()) {
+        if (CDebug::isBarEnabled()) {
             CDebug::bar()->populateAssets();
         }
         $this->rendered = true;

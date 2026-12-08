@@ -808,7 +808,7 @@ class CApp implements CInterface_Responsable, Renderable, Jsonable {
     public function toResponse($request) {
         if (c::request()->ajax()) {
             /** @var CApp $this */
-            if (CDebug::bar()->isEnabled()) {
+            if (CDebug::isBarEnabled()) {
                 CDebug::bar()->populateAssets();
             }
             CFEvent::run('CApp.beforeRender');

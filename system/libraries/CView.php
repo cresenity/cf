@@ -49,6 +49,17 @@ class CView {
         return CView_Compiler_BladeCompiler::instance();
     }
 
+    /**
+     * Run the callback when the Blade compiler is first created (directive registration).
+     *
+     * @param callable $callback
+     *
+     * @return void
+     */
+    public static function resolvingBlade(callable $callback) {
+        CView_Compiler_BladeCompiler::resolving($callback);
+    }
+
     public static function finder() {
         return CView_Finder::instance();
     }

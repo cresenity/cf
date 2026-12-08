@@ -43,7 +43,7 @@ class CHTTP {
      * @return CHTTP_Response
      */
     public static function createResponse($content = '', $status = 200, array $headers = []) {
-        if (CProfiler::isEnabled()) {
+        if (class_exists('CProfiler', false) && CProfiler::isEnabled()) {
             $profilerHtml = CProfiler::render();
             if (stripos($content, '</body>') !== false) {
                 // Closing body tag was found, insert the profiler data before it
