@@ -169,20 +169,44 @@ class CDebug_Collector_Exception extends CDebug_CollectorAbstract {
      * @return array
      */
     protected function safeAppContext() {
+        $context = [];
+        // App dan domain tidak butuh sesi, jadi tetap terisi saat penyimpanan sesi galat.
         try {
             $app = CApp::instance();
-
-            return [
-                'appId' => $app->appId(),
-                'appCode' => $app->code(),
-                'user' => c::base()->username(),
-                'role' => c::base()->roleName(),
-                'orgId' => c::base()->orgId(),
-                'orgCode' => c::base()->orgCode(),
-                'domain' => CF::domain(),
-            ];
+            $context['appId'] = $app->appId();
+            $context['appCode'] = $app->code();
         } catch (Throwable $e) {
-            return [];
+            $context['appCode'] = $this->safeCall(function () {
+                return CF::appCode();
+            });
+        }
+        $context['domain'] = $this->safeCall(function () {
+            return CF::domain();
+        });
+
+        try {
+            $context['user'] = c::base()->username();
+            $context['role'] = c::base()->roleName();
+            $context['orgId'] = c::base()->orgId();
+            $context['orgCode'] = c::base()->orgCode();
+        } catch (Throwable $e) {
+        }
+
+        return array_filter($context, function ($value) {
+            return $value !== null;
+        });
+    }
+
+    /**
+     * @param callable $callback
+     *
+     * @return mixed
+     */
+    protected function safeCall(callable $callback) {
+        try {
+            return $callback();
+        } catch (Throwable $e) {
+            return null;
         }
     }
 
