@@ -45,8 +45,10 @@ if (CF::config('app.mail_error')) {
 }
 
 CFBenchmark::start('capp:bootstrap');
-CApp::registerBlade();
-CManager::registerBlade();
+CView::resolvingBlade(function () {
+    CApp::registerBlade();
+    CManager::registerBlade();
+});
 
 CApp::registerControl();
 //bundel compiled yang belum ada di server ini (di belakang load balancer), lihat CManager_Asset_BundleManifest

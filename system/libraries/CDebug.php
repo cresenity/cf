@@ -135,8 +135,17 @@ class CDebug {
         return self::$bar;
     }
 
+    /**
+     * Whether the debug bar is enabled, without instantiating it.
+     *
+     * @return bool
+     */
+    public static function isBarEnabled() {
+        return self::$bar !== null && self::$bar->isEnabled();
+    }
+
     public static function dump($var) {
-        if (self::bar()->isEnabled()) {
+        if (self::isBarEnabled()) {
             /** @var CDebug_DataCollector_MessagesCollector $collector */
             $collector = self::bar()->getCollector('messages');
             $collector->debug($var);

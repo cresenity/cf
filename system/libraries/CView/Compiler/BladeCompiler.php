@@ -164,14 +164,40 @@ class CView_Compiler_BladeCompiler extends CView_CompilerAbstract implements CVi
     private static $instance;
 
     /**
+     * @var callable[]
+     */
+    private static $resolvingCallbacks = [];
+
+    /**
      * @return CView_Compiler_BladeCompiler
      */
     public static function instance() {
         if (static::$instance == null) {
             static::$instance = new static();
+            $callbacks = static::$resolvingCallbacks;
+            static::$resolvingCallbacks = [];
+            foreach ($callbacks as $callback) {
+                $callback(static::$instance);
+            }
         }
 
         return static::$instance;
+    }
+
+    /**
+     * Run the callback once the compiler is created, or immediately if it already exists.
+     *
+     * @param callable $callback
+     *
+     * @return void
+     */
+    public static function resolving(callable $callback) {
+        if (static::$instance !== null) {
+            $callback(static::$instance);
+
+            return;
+        }
+        static::$resolvingCallbacks[] = $callback;
     }
 
     /**
