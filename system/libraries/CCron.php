@@ -14,6 +14,11 @@ class CCron {
     private static $schedule;
 
     /**
+     * @var callable[]
+     */
+    private static $resolvingCallbacks = [];
+
+    /**
      * Get CConsole Schedule Object.
      *
      * @return CCron_Schedule
@@ -23,9 +28,30 @@ class CCron {
             static::$schedule = c::tap(new CCron_Schedule(static::scheduleTimezone()), function (CCron_Schedule $schedule) {
                 return $schedule->useCache(static::scheduleCache());
             });
+            $callbacks = static::$resolvingCallbacks;
+            static::$resolvingCallbacks = [];
+            foreach ($callbacks as $callback) {
+                $callback(static::$schedule);
+            }
         }
 
         return static::$schedule;
+    }
+
+    /**
+     * Register cron events only when the schedule is first needed.
+     *
+     * @param callable $callback receives the CCron_Schedule
+     *
+     * @return void
+     */
+    public static function resolving(callable $callback) {
+        if (static::$schedule !== null) {
+            $callback(static::$schedule);
+
+            return;
+        }
+        static::$resolvingCallbacks[] = $callback;
     }
 
     /**
