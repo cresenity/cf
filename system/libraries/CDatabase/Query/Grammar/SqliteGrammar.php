@@ -331,4 +331,24 @@ class CDatabase_Query_Grammar_SqliteGrammar extends CDatabase_Query_Grammar {
 
         return 'json_extract(' . $field . $path . ')';
     }
+
+    /**
+     * Compile the index hints for the query.
+     *
+     * @param CDatabase_Query_Builder   $query
+     * @param CDatabase_Query_IndexHint $indexHint
+     *
+     * @return string
+     */
+    protected function compileIndexHint(CDatabase_Query_Builder $query, $indexHint) {
+        if ($indexHint->type !== 'force') {
+            return '';
+        }
+        $index = $indexHint->index;
+        if (!preg_match('/^[a-zA-Z0-9_$]+$/', $index)) {
+            throw new InvalidArgumentException('Index name contains invalid characters.');
+        }
+
+        return "indexed by {$index}";
+    }
 }

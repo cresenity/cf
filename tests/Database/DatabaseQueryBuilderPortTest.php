@@ -3512,6 +3512,47 @@ SQL;
         $this->assertSame('select [foo] from [users]', $builder->toSql());
     }
 
+    public function testForceAndIgnoreIndexMySql() {
+        $builder = $this->getMySqlBuilder();
+        $builder->select('foo')->from('users')->forceIndex('test_index');
+        $this->assertSame('select `foo` from `users` force index (test_index)', $builder->toSql());
+
+        $builder = $this->getMySqlBuilder();
+        $builder->select('foo')->from('users')->ignoreIndex('a_index, b_index');
+        $this->assertSame('select `foo` from `users` ignore index (a_index, b_index)', $builder->toSql());
+    }
+
+    public function testIndexHintRejectsInvalidNameMySql() {
+        $builder = $this->getMySqlBuilder();
+        $builder->select('foo')->from('users')->forceIndex('test_index) where 1=1 --');
+        $this->expectException(InvalidArgumentException::class);
+        $builder->toSql();
+    }
+
+    public function testForceIndexSqliteAndSqlServer() {
+        $builder = $this->getSQLiteBuilder();
+        $builder->select('foo')->from('users')->forceIndex('test_index');
+        $this->assertSame('select "foo" from "users" indexed by test_index', $builder->toSql());
+
+        $builder = $this->getSQLiteBuilder();
+        $builder->select('foo')->from('users')->ignoreIndex('test_index');
+        $this->assertSame('select "foo" from "users"', $builder->toSql());
+
+        $builder = $this->getSqlServerBuilder();
+        $builder->select('foo')->from('users')->forceIndex('test_index');
+        $this->assertSame('select [foo] from [users] with (index(test_index))', $builder->toSql());
+    }
+
+    public function testIndexHintKeptInPaginationCount() {
+        $builder = $this->getMySqlBuilder();
+        $builder->getConnection()->expects('select')->with('select count(*) as aggregate from `users` ignore index (test_index)', [], true)->andReturn([['aggregate' => 1]]);
+        $builder->getProcessor()->expects('processSelect')->andReturnUsing(function ($builder, $results) {
+            return $results;
+        });
+        $builder->from('users')->ignoreIndex('test_index')->orderBy('id');
+        $this->assertEquals(1, $builder->getCountForPagination());
+    }
+
     public function testClone() {
         $builder = $this->getBuilder();
         $builder->select('*')->from('users');

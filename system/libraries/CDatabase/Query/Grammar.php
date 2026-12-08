@@ -24,6 +24,7 @@ class CDatabase_Query_Grammar extends CDatabase_Grammar {
         'aggregate',
         'columns',
         'from',
+        'indexHint',
         'joins',
         'wheres',
         'groups',
@@ -153,6 +154,18 @@ class CDatabase_Query_Grammar extends CDatabase_Grammar {
      */
     protected function compileFrom(CDatabase_Query_Builder $query, $table) {
         return 'from ' . $this->wrapTable($table);
+    }
+
+    /**
+     * Compile the index hints for the query.
+     *
+     * @param CDatabase_Query_Builder   $query
+     * @param CDatabase_Query_IndexHint $indexHint
+     *
+     * @return string
+     */
+    protected function compileIndexHint(CDatabase_Query_Builder $query, $indexHint) {
+        return '';
     }
 
     /**
