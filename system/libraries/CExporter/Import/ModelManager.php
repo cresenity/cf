@@ -82,8 +82,7 @@ class CExporter_Import_ModelManager {
             })
             ->each(function (CCollection $models, string $model) use ($import) {
                 try {
-                    /* @var Model $model */
-                    $model::query()->insert($models->toArray());
+                    $this->write($import, $model, $models->toArray());
                 } catch (Throwable $e) {
                     if ($import instanceof CExporter_Concern_SkipsOnError) {
                         $import->onError($e);
@@ -103,7 +102,11 @@ class CExporter_Import_ModelManager {
             ->each(function (array $attributes) use ($import) {
                 $this->toModels($import, $attributes)->each(function (CModel $model) use ($import) {
                     try {
-                        $model->saveOrFail();
+                        if ($import instanceof CExporter_Concern_WithUpserts || $import instanceof CExporter_Concern_WithSkipDuplicates) {
+                            $this->write($import, get_class($model), [$this->prepare($model)->getAttributes()]);
+                        } else {
+                            $model->saveOrFail();
+                        }
                     } catch (Throwable $e) {
                         if ($import instanceof CExporter_Concern_SkipsOnError) {
                             $import->onError($e);
@@ -126,6 +129,29 @@ class CExporter_Import_ModelManager {
      *
      * @return CModel
      */
+    /**
+     * Insert, upsert or insert-ignore the rows of one model class.
+     *
+     * @param CExporter_Concern_ToModel $import
+     * @param string                    $modelClass
+     * @param array                     $rows
+     *
+     * @return void
+     */
+    private function write(CExporter_Concern_ToModel $import, $modelClass, array $rows) {
+        if ($import instanceof CExporter_Concern_WithUpserts) {
+            $modelClass::query()->getQuery()->upsert(
+                $rows,
+                $import->uniqueBy(),
+                $import instanceof CExporter_Concern_WithUpsertColumns ? $import->upsertColumns() : null
+            );
+        } elseif ($import instanceof CExporter_Concern_WithSkipDuplicates) {
+            $modelClass::query()->getQuery()->insertOrIgnore($rows);
+        } else {
+            $modelClass::query()->insert($rows);
+        }
+    }
+
     private function prepare(CModel $model) {
         if ($model->usesTimestamps()) {
             $time = $model->freshTimestamp();

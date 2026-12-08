@@ -85,6 +85,14 @@ return [
             'formatter' => 'slug',
         ],
 
+        // Skip empty rows for every import, not only those implementing CExporter_Concern_SkipsEmptyRows.
+        'ignore_empty' => false,
+
+        // Cell middleware run on every imported cell value, e.g. CExporter_Middleware_TrimCellValue::class.
+        'cells' => [
+            'middleware' => [],
+        ],
+
         /*
         |--------------------------------------------------------------------------
         | CSV Settings

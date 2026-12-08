@@ -34,6 +34,13 @@ class CExporter_Sheet {
      */
     private $worksheet;
 
+    /**
+     * Spreadsheet row numbers of the rows the last toArray() returned.
+     *
+     * @var int[]
+     */
+    protected $rowIndexes = [];
+
     public function __construct(Worksheet $worksheet) {
         $this->worksheet = $worksheet;
         $this->chunkSize = CExporter::config()->get('exports.chunk_size', 100);
@@ -223,8 +230,12 @@ class CExporter_Sheet {
         if ($import instanceof CExporter_Concern_OnEachRow) {
             $headingRow = CExporter_Import_HeadingRowExtractor::extract($this->worksheet, $import);
 
+            $skipsEmptyRows = static::skipsEmptyRows($import);
             foreach ($this->worksheet->getRowIterator()->resetStart(isset($startRow) ? $startRow : 1) as $row) {
                 $sheetRow = new CExporter_Row($row, $headingRow);
+                if ($skipsEmptyRows && static::isEmptyRow($sheetRow->toArray(null, $calculatesFormulas, $formatData))) {
+                    continue;
+                }
 
                 if ($import instanceof CExporter_Concern_WithValidation) {
                     $toValidate = [$sheetRow->getIndex() => $sheetRow->toArray(null, $import instanceof CExporter_Concern_WithCalculatedFormulas)];
@@ -268,8 +279,15 @@ class CExporter_Sheet {
         $headingRow = CExporter_Import_HeadingRowExtractor::extract($this->worksheet, $import);
         $endColumn = $import instanceof CExporter_Concern_WithColumnLimit ? $import->endColumn() : null;
         $rows = [];
+        $this->rowIndexes = [];
+        $skipsEmptyRows = static::skipsEmptyRows($import);
         foreach ($this->worksheet->getRowIterator($startRow, $endRow) as $row) {
+            $rowIndex = $row->getRowIndex();
             $row = (new CExporter_Row($row, $headingRow))->toArray($nullValue, $calculateFormulas, $formatData);
+            if ($skipsEmptyRows && static::isEmptyRow($row)) {
+                continue;
+            }
+            $this->rowIndexes[] = $rowIndex;
 
             if ($import instanceof CExporter_Concern_WithMapping) {
                 $row = $import->map($row);
@@ -623,19 +641,51 @@ class CExporter_Sheet {
      * @return CCollection|array
      */
     protected function validated(CExporter_Concern_WithValidation $import, $startRow, $rows) {
-        $toValidate = (new CCollection($rows))->mapWithKeys(function ($row, $index) use ($startRow) {
-            return [($startRow + $index) => $row];
+        $rowIndexes = count($this->rowIndexes) === count($rows) ? $this->rowIndexes : [];
+        $toValidate = (new CCollection($rows))->mapWithKeys(function ($row, $index) use ($startRow, $rowIndexes) {
+            return [(isset($rowIndexes[$index]) ? $rowIndexes[$index] : $startRow + $index) => $row];
         });
 
         try {
             CExporter_Validator_RowValidator::instance()->validate($toValidate->toArray(), $import);
         } catch (CExporter_Exception_RowSkippedException $e) {
             foreach ($e->skippedRows() as $row) {
-                unset($rows[$row - $startRow]);
+                $index = $rowIndexes ? array_search((int) $row, $rowIndexes, true) : $row - $startRow;
+                if ($index !== false) {
+                    unset($rows[$index]);
+                }
             }
         }
 
         return $rows;
+    }
+
+    /**
+     * Whether empty rows are skipped: CExporter_Concern_SkipsEmptyRows or config imports.ignore_empty.
+     *
+     * @param object $import
+     *
+     * @return bool
+     */
+    public static function skipsEmptyRows($import) {
+        return $import instanceof CExporter_Concern_SkipsEmptyRows || (bool) CExporter::config()->get('imports.ignore_empty', false);
+    }
+
+    /**
+     * True when every value is null or a blank string.
+     *
+     * @param array $row
+     *
+     * @return bool
+     */
+    public static function isEmptyRow(array $row) {
+        foreach ($row as $value) {
+            if ($value !== null && !(is_string($value) && trim($value) === '')) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
