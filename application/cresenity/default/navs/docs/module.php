@@ -21,4 +21,9 @@ return [
         'label' => c::__('CPeriod'),
         'uri' => 'docs/module/period',
     ],
+    [
+        'name' => 'module.exporter',
+        'label' => c::__('CExporter Import'),
+        'uri' => 'docs/module/exporter',
+    ],
 ];
