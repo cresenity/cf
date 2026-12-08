@@ -77,14 +77,20 @@ class CDatabase_Query_Grammar_MySqlGrammar extends CDatabase_Query_Grammar {
      * @return string
      */
     protected function compileIndexHint(CDatabase_Query_Builder $query, $indexHint) {
+        $index = $indexHint->index;
+        foreach (array_map('trim', explode(',', $index)) as $name) {
+            if (!preg_match('/^[a-zA-Z0-9_$]+$/', $name)) {
+                throw new InvalidArgumentException('Index name contains invalid characters.');
+            }
+        }
         if ($indexHint->type == 'hint') {
-            return "use index ({$indexHint->index})";
+            return "use index ({$index})";
         }
         if ($indexHint->type == 'force') {
-            return "force index ({$indexHint->index})";
+            return "force index ({$index})";
         }
 
-        return "ignore index ({$indexHint->index})";
+        return "ignore index ({$index})";
     }
 
     /**

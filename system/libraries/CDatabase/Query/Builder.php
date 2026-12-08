@@ -85,6 +85,13 @@ class CDatabase_Query_Builder {
     public $useIndex;
 
     /**
+     * The index hint for the query.
+     *
+     * @var null|CDatabase_Query_IndexHint
+     */
+    public $indexHint;
+
+    /**
      * The table joins for the query.
      *
      * @var array
@@ -448,6 +455,32 @@ class CDatabase_Query_Builder {
      */
     public function getUseIndex() {
         return $this->useIndex;
+    }
+
+    /**
+     * Add an index hint to force a query index.
+     *
+     * @param string $index
+     *
+     * @return $this
+     */
+    public function forceIndex($index) {
+        $this->indexHint = new CDatabase_Query_IndexHint('force', $index);
+
+        return $this;
+    }
+
+    /**
+     * Add an index hint to ignore a query index.
+     *
+     * @param string $index
+     *
+     * @return $this
+     */
+    public function ignoreIndex($index) {
+        $this->indexHint = new CDatabase_Query_IndexHint('ignore', $index);
+
+        return $this;
     }
 
     /**
