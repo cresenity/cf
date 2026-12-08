@@ -4,6 +4,11 @@ defined('SYSPATH') or die('No direct access allowed.');
 
 class CView {
     /**
+     * @var callable[]
+     */
+    private static $bladeResolvingCallbacks = [];
+
+    /**
      * Hint path delimiter value.
      *
      * @var string
@@ -57,7 +62,24 @@ class CView {
      * @return void
      */
     public static function resolvingBlade(callable $callback) {
-        CView_Compiler_BladeCompiler::resolving($callback);
+        if (class_exists('CView_Compiler_BladeCompiler', false)) {
+            CView_Compiler_BladeCompiler::resolving($callback);
+
+            return;
+        }
+        static::$bladeResolvingCallbacks[] = $callback;
+    }
+
+    /**
+     * Take the callbacks queued before the Blade compiler class was loaded.
+     *
+     * @return callable[]
+     */
+    public static function pullBladeResolvingCallbacks() {
+        $callbacks = static::$bladeResolvingCallbacks;
+        static::$bladeResolvingCallbacks = [];
+
+        return $callbacks;
     }
 
     public static function finder() {

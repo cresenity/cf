@@ -11,7 +11,7 @@ class CBroadcast {
     }
 
     public static function registerChannel($channel, $callback, $options = []) {
-        return static::manager()->driver()->channel($channel, $callback, $options);
+        return static::manager()->deferChannel($channel, $callback, $options);
     }
 
     public static function broadcast(array $channels, $event, array $payload = []) {

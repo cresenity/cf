@@ -18,6 +18,11 @@ class CBroadcast_Manager implements CBroadcast_Contract_FactoryInterface {
      */
     protected $customCreators = [];
 
+    /**
+     * @var array
+     */
+    protected $pendingChannels = [];
+
     private static $instance;
 
     public static function instance() {
@@ -130,8 +135,35 @@ class CBroadcast_Manager implements CBroadcast_Contract_FactoryInterface {
      */
     public function driver($name = null) {
         $name = $name ?: $this->getDefaultDriver();
+        $this->drivers[$name] = $this->get($name);
+        if ($this->pendingChannels && $name === $this->getDefaultDriver()) {
+            $pending = $this->pendingChannels;
+            $this->pendingChannels = [];
+            foreach ($pending as $args) {
+                $this->drivers[$name]->channel(...$args);
+            }
+        }
 
-        return $this->drivers[$name] = $this->get($name);
+        return $this->drivers[$name];
+    }
+
+    /**
+     * Register a channel on the default driver once that driver is resolved.
+     *
+     * @param string          $channel
+     * @param callable|string $callback
+     * @param array           $options
+     *
+     * @return null|CBroadcast_BroadcasterAbstract the driver when it is already resolved
+     */
+    public function deferChannel($channel, $callback, $options = []) {
+        $name = $this->getDefaultDriver();
+        if (isset($this->drivers[$name])) {
+            return $this->drivers[$name]->channel($channel, $callback, $options);
+        }
+        $this->pendingChannels[] = [$channel, $callback, $options];
+
+        return null;
     }
 
     /**
