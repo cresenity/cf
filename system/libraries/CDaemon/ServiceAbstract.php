@@ -979,6 +979,7 @@ abstract class CDaemon_ServiceAbstract implements CDaemon_ServiceInterface {
         $out[] = 'Application Runtime Statistics';
         $out[] = '---------------------------------------------------------------------------------------------------';
         $out[] = 'Command:              ' . ($this->parent ? $this->serviceName : 'Forked Process from pid ' . $this->parentPid);
+        $out[] = 'Domain:               ' . CF::domain();
         $out[] = 'Loop Interval:        ' . $this->loopInterval;
         $out[] = 'Idle Probability      ' . $this->idleProbability;
         $out[] = 'Restart Interval:     ' . $this->autoRestartInterval;
