@@ -264,6 +264,29 @@ class CSession_Handler_DatabaseSessionHandler implements SessionHandlerInterface
      *
      * @return $this
      */
+    /**
+     * @return CDatabase_Connection
+     */
+    public function getConnection() {
+        return $this->connection;
+    }
+
+    /**
+     * @return string
+     */
+    public function getTable() {
+        return $this->table;
+    }
+
+    /**
+     * Session lifetime in seconds.
+     *
+     * @return int
+     */
+    public function getLifetime() {
+        return (int) $this->seconds;
+    }
+
     public function setExists($value) {
         $this->exists = $value;
 
