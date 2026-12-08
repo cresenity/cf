@@ -157,7 +157,7 @@ class CElement_FormInput_DateRange_DropdownButton extends CElement_FormInput_Dat
     public function build() {
         $this->addClass('btn dropdown-toggle md-btn-flat daterange-dropdownbutton uninit');
         $this->setAttr('type', 'button');
-        $this->add($this->dateStart . ' - ' . $this->dateEnd);
+        $this->add(c::e($this->dateStart . ' - ' . $this->dateEnd));
         $this->after()->addControl($this->id . '-start', 'hidden')->setName($this->name . '[start]')->setValue($this->dateStart);
         $this->after()->addControl($this->id . '-end', 'hidden')->setName($this->name . '[end]')->setValue($this->dateEnd);
     }
@@ -167,6 +167,17 @@ class CElement_FormInput_DateRange_DropdownButton extends CElement_FormInput_Dat
      *
      * @return string
      */
+    /**
+     * Encode a value as a JavaScript string literal safe inside an inline script.
+     *
+     * @param mixed $value
+     *
+     * @return string
+     */
+    protected static function jsString($value) {
+        return json_encode((string) $value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP);
+    }
+
     public function js($indent = 0) {
         $js = '';
         //make sure this element is builded
@@ -210,6 +221,8 @@ class CElement_FormInput_DateRange_DropdownButton extends CElement_FormInput_Dat
                 },';
         }
 
+        $startJs = static::jsString($this->dateStart);
+        $endJs = static::jsString($this->dateEnd);
         $jsRange = '';
         $jsRangeProperty = '';
         foreach ($this->predefinedRanges as $range) {
@@ -218,11 +231,11 @@ class CElement_FormInput_DateRange_DropdownButton extends CElement_FormInput_Dat
             $dateEnd = carr::get($range, 'dateEnd');
             $dateStartJs = 'null';
             if ($dateStart != null) {
-                $dateStartJs = "moment('" . ((string) $dateStart) . "')";
+                $dateStartJs = 'moment(' . static::jsString($dateStart) . ')';
             }
             $dateEndJs = 'null';
             if ($dateEnd != null) {
-                $dateEndJs = "moment('" . ((string) $dateEnd) . "')";
+                $dateEndJs = 'moment(' . static::jsString($dateEnd) . ')';
             }
             $jsRange .= "'" . $label . "': [" . $dateStartJs . ', ' . $dateEndJs . '],';
         }
@@ -235,8 +248,8 @@ class CElement_FormInput_DateRange_DropdownButton extends CElement_FormInput_Dat
 
             var untilLabel = '" . c::__('element/date.until') . "';
             $('#" . $this->id . "').daterangepicker({
-                startDate: moment('" . $this->dateStart . "'),
-                endDate: moment('" . $this->dateEnd . "'),
+                startDate: moment(" . $startJs . "),
+                endDate: moment(" . $endJs . "),
                 " . $jsDisableDate . '
                 ' . $jsRangeProperty . '
                 ' . $jsCustomRange . '
@@ -289,9 +302,9 @@ class CElement_FormInput_DateRange_DropdownButton extends CElement_FormInput_Dat
                 " . $jsChange . "
             });
 
-            $('#" . $this->id . "').html(moment('" . $this->dateStart . "').format('" . $this->previewMomentFormat . "') + ' - ' + moment('" . $this->dateEnd . "').format('" . $this->previewMomentFormat . "'));
-            if(moment('" . $this->dateStart . "').format('YYYY-MM-DD')=='1970-01-01') {
-                $('#" . $this->id . "').html(untilLabel + ' ' + moment('" . $this->dateEnd . "').format('" . $this->previewMomentFormat . "'));
+            $('#" . $this->id . "').html(moment(" . $startJs . ").format('" . $this->previewMomentFormat . "') + ' - ' + moment(" . $endJs . ").format('" . $this->previewMomentFormat . "'));
+            if(moment(" . $startJs . ").format('YYYY-MM-DD')=='1970-01-01') {
+                $('#" . $this->id . "').html(untilLabel + ' ' + moment(" . $endJs . ").format('" . $this->previewMomentFormat . "'));
             }
             $('#" . $this->id . "').removeClass('uninit');
 
