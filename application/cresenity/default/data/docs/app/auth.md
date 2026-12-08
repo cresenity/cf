@@ -235,6 +235,42 @@ public function verify($id = null, $hash = null) {
 
 Signed links work for any path, not only named routes: `c::url()->signedUrl($path, $query)` and `temporarySignedUrl($path, $expiration, $query)`, checked with `c::request()->hasValidSignature()`. The signature uses `app.key`, so set a unique `APP_KEY` per app.
 
+### Browser Sessions
+
+With the **database** session driver (`'driver' => 'database'` in `config/session.php`) a user can see where they are signed in and sign out other devices. Other drivers report `isSupported() === false` and an empty list.
+
+```php
+$sessions = CApp_Auth_BrowserSessions::make();
+if ($sessions->isSupported()) {
+    foreach ($sessions->list($user) as $session) {
+        // id (opaque handle), ipAddress, browser, platform, lastActive (CCarbon), current (bool)
+    }
+}
+
+$sessions->revoke($user, $id);                // one session, false when it is not the user's
+$sessions->revokeOthers($user, $password);    // false on a wrong password, else the number deleted
+```
+
+`id` is an HMAC of the session id, never the id itself, so the list is safe to render. `revoke()` only deletes the session row: a device holding a remember-me cookie signs in again. `revokeOthers()` checks the password, calls the guard's `logoutOtherDevices()` (which also invalidates remember-me cookies) and deletes every other row of the user. Show IP addresses only to the account owner. `list()` skips sessions older than `session.expiration` and reads at most 50 rows (`setLimit()`).
+
+The session table, with an index on `user_id` (add it to an existing table by hand):
+
+```sql
+CREATE TABLE session (
+  `key` varchar(191) NOT NULL,
+  user_id bigint unsigned NULL,
+  ip_address varchar(45) NULL,
+  user_agent text NULL,
+  payload longtext NOT NULL,
+  last_activity int NOT NULL,
+  created datetime NULL,
+  updated datetime NULL,
+  PRIMARY KEY (`key`),
+  KEY idx_user_id (user_id),
+  KEY idx_last_activity (last_activity)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+```
+
 ### Auth Features
 
 `app.auth.features` in `config/app.php` is a **list** of feature names, built from `CApp_Auth_Features`:
