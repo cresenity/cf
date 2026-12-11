@@ -132,7 +132,8 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
      * Transcribe audio or video (Scribe).
      *
      * @param array $options audio (raw bytes) or file (local path), filename, model (default scribe_v1),
-     *                       language_code, diarize (bool), timeout (seconds, default 300)
+     *                       language_code, diarize (bool), keyterms (string[], needs scribe_v2 or later),
+     *                       timeout (seconds, default 300)
      *
      * @throws CAI_Exception_ClientException
      *
@@ -161,6 +162,9 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
         }
         if (carr::get($options, 'diarize')) {
             $form['diarize'] = 'true';
+        }
+        foreach ((array) carr::get($options, 'keyterms', []) as $keyterm) {
+            $form[] = ['name' => 'keyterms', 'contents' => (string) $keyterm];
         }
 
         try {
