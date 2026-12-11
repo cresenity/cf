@@ -67,6 +67,7 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
      * @param array $options text, voice_id (default DEFAULT_VOICE_ID),
      *                        model (default eleven_multilingual_v2),
      *                        output_format (default mp3_44100_128),
+     *                        language_code (ISO 639-1, optional),
      *                        stability/similarity_boost/style/use_speaker_boost
      *                        (voice_settings, all optional)
      *
@@ -92,6 +93,10 @@ class CAI_Service_ElevenLabs extends CAI_ServiceAbstract {
         }
 
         $payload = ['text' => $text, 'model_id' => $model];
+        $languageCode = carr::get($options, 'language_code');
+        if (!empty($languageCode)) {
+            $payload['language_code'] = (string) $languageCode;
+        }
         if (!empty($voiceSettings)) {
             $payload['voice_settings'] = $voiceSettings;
         }
