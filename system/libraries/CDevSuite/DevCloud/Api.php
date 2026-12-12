@@ -60,7 +60,7 @@ class CDevSuite_DevCloud_Api {
         }
         $token = $this->requestToken($params);
 
-        return $this->storeToken($token);
+        return $this->storeToken($token, static::CLIENT_ID);
     }
 
     /**
@@ -86,14 +86,18 @@ class CDevSuite_DevCloud_Api {
             throw new Exception('Not logged in to DevCloud, run `phpcf devcloud:login` first.');
         }
 
-        $token = $this->requestToken([
+        // oauth.json is shared with devcloud-cli, whose public client issued the token there.
+        $clientId = (string) carr::get($stored, 'client_id', static::CLIENT_ID);
+        $params = [
             'grant_type' => 'refresh_token',
-            'client_id' => static::CLIENT_ID,
-            'client_secret' => static::CLIENT_SECRET,
+            'client_id' => $clientId,
             'refresh_token' => $stored['refresh_token'],
-        ]);
+        ];
+        if ($clientId === (string) static::CLIENT_ID) {
+            $params['client_secret'] = static::CLIENT_SECRET;
+        }
 
-        return $this->storeToken($token);
+        return $this->storeToken($this->requestToken($params), $clientId);
     }
 
     /**
@@ -246,17 +250,21 @@ class CDevSuite_DevCloud_Api {
     }
 
     /**
-     * @param array $token
+     * @param array           $token
+     * @param null|int|string $clientId OAuth client that issued the token
      *
      * @return array
      */
-    protected function storeToken(array $token) {
+    protected function storeToken(array $token, $clientId = null) {
         $data = [
             'token_type' => carr::get($token, 'token_type'),
             'access_token' => carr::get($token, 'access_token'),
             'refresh_token' => carr::get($token, 'refresh_token'),
             'expires_at' => time() + (int) carr::get($token, 'expires_in', 0),
         ];
+        if ($clientId !== null) {
+            $data['client_id'] = (string) $clientId;
+        }
 
         $this->files->ensureDirExists(dirname($this->tokenPath()));
         $this->files->putAsUser($this->tokenPath(), json_encode(
