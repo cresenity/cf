@@ -98,6 +98,16 @@ class CElement_Component_DataTable extends CElement_Component {
     public $cellCallbackFunc;
 
     /**
+     * @var bool
+     */
+    protected static $escapeRawValueDefault = false;
+
+    /**
+     * @var bool
+     */
+    protected $escapeRawValue;
+
+    /**
      * @var string|callable
      */
     public $filterActionCallbackFunc;
@@ -339,6 +349,7 @@ class CElement_Component_DataTable extends CElement_Component {
         $this->footer = false;
         $this->footerFields = [];
         $this->cellCallbackFunc = '';
+        $this->escapeRawValue = static::$escapeRawValueDefault;
         $this->filterActionCallbackFunc = '';
         $this->displayLength = '10';
         $this->ajax = false;
@@ -838,6 +849,37 @@ class CElement_Component_DataTable extends CElement_Component {
         }
 
         return $this;
+    }
+
+    /**
+     * HTML-escape the value of columns without a callback or format; callback output is left as is.
+     *
+     * @param bool $escape
+     *
+     * @return $this
+     */
+    public function setEscapeRawValue($escape = true) {
+        $this->escapeRawValue = (bool) $escape;
+
+        return $this;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isEscapeRawValue() {
+        return (bool) $this->escapeRawValue;
+    }
+
+    /**
+     * Default of setEscapeRawValue() for tables created afterwards.
+     *
+     * @param bool $escape
+     *
+     * @return void
+     */
+    public static function escapeRawValueByDefault($escape = true) {
+        static::$escapeRawValueDefault = (bool) $escape;
     }
 
     /**

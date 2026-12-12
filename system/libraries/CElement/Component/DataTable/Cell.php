@@ -90,6 +90,12 @@ class CElement_Component_DataTable_Cell {
             }
         }
 
+        if ($this->column->callback == null && strlen($this->column->getFormat()) == 0
+            && $this->table->isEscapeRawValue() && (is_string($html) || is_numeric($html))
+        ) {
+            $html = c::e((string) $html);
+        }
+
         //if have callback
         if ($this->column->callback != null) {
             $html = CFunction::factory($this->column->callback)
