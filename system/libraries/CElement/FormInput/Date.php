@@ -279,6 +279,9 @@ class CElement_FormInput_Date extends CElement_FormInput {
                 },
                 toValue: function (date, format, language) {
                     let dateUnformat = cresenity.formatter.unformatDate(date,'" . $this->dateFormat . "');
+                    if (!dateUnformat) {
+                        return null;
+                    }
                     let timezoneOffset = dateUnformat.getTimezoneOffset();
                     return new Date(dateUnformat.getTime() - (timezoneOffset * 60000));
 
