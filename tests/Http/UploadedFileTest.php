@@ -178,6 +178,19 @@ class UploadedFileTest extends TestCase {
         $this->assertSame('from-base.txt', $wrapped->getClientOriginalName());
     }
 
+    public function testCreateFromBaseKeepsUploadErrorSizeAndTestMode() {
+        $failed = new Symfony\Component\HttpFoundation\File\UploadedFile('', 'big.mp4', 'video/mp4', null, UPLOAD_ERR_INI_SIZE);
+        $wrapped = CHTTP_UploadedFile::createFromBase($failed);
+        $this->assertSame(UPLOAD_ERR_INI_SIZE, $wrapped->getError());
+        $this->assertFalse($wrapped->isValid());
+
+        $ok = new Symfony\Component\HttpFoundation\File\UploadedFile($this->tmpUploadPath, 'ok.txt', 'text/plain', 11, UPLOAD_ERR_OK, true);
+        $wrapped = CHTTP_UploadedFile::createFromBase($ok, true);
+        $this->assertSame(UPLOAD_ERR_OK, $wrapped->getError());
+        $this->assertSame(11, $wrapped->getClientSize());
+        $this->assertTrue($wrapped->isValid());
+    }
+
     public function testCreateFromBaseReturnsSameInstanceIfAlreadyCHttpUploadedFile() {
         $file = $this->makeUploadedFile();
 
