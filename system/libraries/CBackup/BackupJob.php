@@ -221,7 +221,7 @@ class CBackup_BackupJob {
         return $this->backupDestinations->map(function (CBackup_BackupDestination $backupDestination) use ($path) {
             try {
                 CBackup::output()->info("Copying zip to disk named {$backupDestination->diskName()}...");
-                $filename = $backupDestination->write($path);
+                $filename = $this->writeToDestination($backupDestination, $path);
                 CBackup::output()->info("Successfully copied zip to disk named {$backupDestination->diskName()}.");
                 //$this->sendNotification(new BackupWasSuccessful($backupDestination));
                 return [
@@ -229,10 +229,50 @@ class CBackup_BackupJob {
                     'filename' => $filename,
                 ];
             } catch (Exception $exception) {
-                CBackup::output()->error("Copying zip failed because: {$exception->getMessage()}.");
+                CBackup::output()->error("Copying zip failed because: {$this->describeException($exception)}.");
                 //$this->sendNotification(new BackupHasFailed($exception, $backupDestination ?? null));
             }
         })->toArray();
+    }
+
+    /**
+     * Copy the zip to a destination, trying again up to `backup.destination.tries` times.
+     *
+     * @param CBackup_BackupDestination $backupDestination
+     * @param string                    $path
+     *
+     * @return string
+     */
+    protected function writeToDestination(CBackup_BackupDestination $backupDestination, $path) {
+        $tries = max(1, (int) $this->getConfig('backup.destination.tries', 1));
+        $retryDelay = max(0, (int) $this->getConfig('backup.destination.retry_delay', 0));
+
+        for ($attempt = 1; $attempt < $tries; $attempt++) {
+            try {
+                return $backupDestination->write($path);
+            } catch (Exception $exception) {
+                CBackup::output()->info("Copying zip attempt {$attempt} of {$tries} failed because: {$this->describeException($exception)}.");
+                sleep($retryDelay);
+            }
+        }
+
+        return $backupDestination->write($path);
+    }
+
+    /**
+     * Get the exception message followed by the messages of its previous exceptions.
+     *
+     * @param Throwable $exception
+     *
+     * @return string
+     */
+    protected function describeException($exception) {
+        $message = $exception->getMessage();
+        while ($exception = $exception->getPrevious()) {
+            $message .= ' <- ' . mb_substr($exception->getMessage(), 0, 500);
+        }
+
+        return $message;
     }
 
     protected function sendNotification($notification) {
