@@ -1,6 +1,9 @@
 <?php
 
+use Aws\Middleware;
 use Carbon\Carbon;
+use Aws\RetryMiddleware;
+use Aws\CommandInterface;
 
 class CBackup_BackupDestination {
     /**
@@ -71,13 +74,17 @@ class CBackup_BackupDestination {
         }
         $destination = $this->backupName . '/' . pathinfo($file, PATHINFO_BASENAME);
         $handle = fopen($file, 'r+');
-        $this->disk->getDriver()->writeStream(
-            $destination,
-            $handle,
-            $this->getDiskOptions()
-        );
-        if (is_resource($handle)) {
-            fclose($handle);
+
+        try {
+            $this->disk->getDriver()->writeStream(
+                $destination,
+                $handle,
+                $this->getWriteOptions()
+            );
+        } finally {
+            if (is_resource($handle)) {
+                fclose($handle);
+            }
         }
 
         return $destination;
@@ -105,6 +112,29 @@ class CBackup_BackupDestination {
 
     public function getDiskOptions() {
         return CF::config("storage.disks.{$this->diskName()}.backup_options", []);
+    }
+
+    /**
+     * Get the disk options, retrying failed S3 multipart parts when `backup.destination.tries` allows it.
+     *
+     * @return array
+     */
+    protected function getWriteOptions() {
+        $options = $this->getDiskOptions();
+        $tries = (int) CBackup::getConfig('backup.destination.tries', 1);
+        if ($tries > 1 && !isset($options['before_upload']) && $this->disk instanceof CStorage_Adapter_AwsS3V3Adapter) {
+            // the SDK's own retry never sees a failed part: the uploader swallows the error first
+            $options['before_upload'] = function (CommandInterface $command) use ($tries) {
+                $command->getHandlerList()->appendSign(Middleware::retry(
+                    RetryMiddleware::createDefaultDecider($tries - 1, ['curl_errors' => [CURLE_PARTIAL_FILE, CURLE_SEND_ERROR]]),
+                    function ($retries) {
+                        return 1000 * pow(2, $retries);
+                    }
+                ), 'part-retry');
+            };
+        }
+
+        return $options;
     }
 
     public function isReachable() {

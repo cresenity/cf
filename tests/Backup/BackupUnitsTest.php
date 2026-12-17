@@ -327,4 +327,65 @@ class BackupUnitsTest extends TestCase {
         $this->assertSame(CF::config('backup.house_keeping.default_strategy.keep_daily_backups_for_days'), CBackup::getConfig('house_keeping.default_strategy.keep_daily_backups_for_days'), 'kunci yang tidak dioverride jatuh ke config app');
         $this->assertSame('x', CBackup::getConfig('tidak.ada', 'x'));
     }
+
+    /**
+     * @param int $failures jumlah percobaan pertama yang dibuat gagal
+     *
+     * @return CBackup_BackupDestination
+     */
+    protected function flakyDestination($failures) {
+        return new class($failures) extends CBackup_BackupDestination {
+            public $writes = 0;
+
+            protected $failures;
+
+            public function __construct($failures) {
+                parent::__construct(null, 'uji', 'uji-disk');
+                $this->failures = $failures;
+            }
+
+            public function write($file) {
+                $this->writes++;
+                if ($this->writes <= $this->failures) {
+                    throw new RuntimeException('Unable to write file', 0, new RuntimeException('cURL error 28'));
+                }
+
+                return 'uji/' . basename($file);
+            }
+        };
+    }
+
+    /**
+     * @param array                     $destinationConfig
+     * @param CBackup_BackupDestination $destination
+     *
+     * @return array
+     */
+    protected function copyZip(array $destinationConfig, CBackup_BackupDestination $destination) {
+        $job = CBackup::createJob(['backup' => ['destination' => ['disks' => ['uji-disk']] + $destinationConfig]]);
+        $job->setBackupDestinations(new CCollection([$destination]));
+        CBackup::output()->clear();
+        $method = new ReflectionMethod($job, 'copyToBackupDestinations');
+        $method->setAccessible(true);
+
+        return $method->invoke($job, '/tmp/a.zip');
+    }
+
+    public function testCopyIsNotRetriedByDefaultAndReportsTheCause() {
+        $destination = $this->flakyDestination(1);
+        $this->assertSame([null], $this->copyZip([], $destination));
+        $this->assertSame(1, $destination->writes);
+        $this->assertStringContainsString('Unable to write file <- cURL error 28', implode('|', CBackup::output()->getAndClearOutput()));
+    }
+
+    public function testCopyIsRetriedUpToConfiguredTries() {
+        $destination = $this->flakyDestination(2);
+        $files = $this->copyZip(['tries' => 3], $destination);
+        $this->assertSame([['disk' => 'uji-disk', 'filename' => 'uji/a.zip']], $files);
+        $this->assertSame(3, $destination->writes);
+
+        $destination = $this->flakyDestination(5);
+        $this->assertSame([null], $this->copyZip(['tries' => 3], $destination));
+        $this->assertSame(3, $destination->writes);
+    }
 }
