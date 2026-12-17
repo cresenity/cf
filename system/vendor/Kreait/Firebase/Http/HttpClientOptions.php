@@ -128,7 +128,7 @@ final class HttpClientOptions
     /**
      * @param non-empty-string $name
      */
-    public function withGuzzleConfigOption(string $name, mixed $option): self
+    public function withGuzzleConfigOption(string $name, $option): self
     {
         $config = $this->guzzleConfig;
         $config[$name] = $option;

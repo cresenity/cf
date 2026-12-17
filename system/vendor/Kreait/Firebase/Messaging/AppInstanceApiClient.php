@@ -52,7 +52,7 @@ class AppInstanceApiClient
                         'registration_tokens' => $tokenStrings,
                     ],
                 ])
-                ->then(static fn(ResponseInterface $response): mixed => Json::decode((string) $response->getBody(), true))
+                ->then(static fn(ResponseInterface $response) => Json::decode((string) $response->getBody(), true))
             ;
         }
 
@@ -119,7 +119,7 @@ class AppInstanceApiClient
                         'registration_tokens' => $tokenStrings,
                     ],
                 ])
-                ->then(static fn(ResponseInterface $response): mixed => Json::decode((string) $response->getBody(), true))
+                ->then(static fn(ResponseInterface $response) => Json::decode((string) $response->getBody(), true))
             ;
         }
 
