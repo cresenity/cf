@@ -34,7 +34,10 @@ final class CacheItem implements CacheItemInterface {
         return $this->key->toString();
     }
 
-    public function get(): mixed {
+    /**
+     * @return mixed
+     */
+    public function get() {
         if ($this->isHit()) {
             return $this->value;
         }

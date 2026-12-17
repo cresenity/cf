@@ -97,7 +97,7 @@ final class ApnsConfig implements JsonSerializable
     /**
      * @param non-empty-string $key
      */
-    public function withApsField(string $key, mixed $value): self
+    public function withApsField(string $key, $value): self
     {
         $payload = $this->payload;
         $payload['aps'] ??= [];
@@ -114,7 +114,7 @@ final class ApnsConfig implements JsonSerializable
     /**
      * @param non-empty-string $name
      */
-    public function withDataField(string $name, mixed $value): self
+    public function withDataField(string $name, $value): self
     {
         if ($name === 'aps') {
             throw new InvalidArgument('"aps" is a reserved field name');
