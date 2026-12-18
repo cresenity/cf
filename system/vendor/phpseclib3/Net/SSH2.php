@@ -1338,7 +1338,7 @@ class SSH2
             $this->send_binary_packet($kexinit_payload_client);
 
             $this->extra_packets = 0;
-            $kexinit_payload_server = $this->get_binary_packet();
+            $kexinit_payload_server = $this->get_key_exchange_packet();
 
             if (
                 is_bool($kexinit_payload_server)
@@ -1492,7 +1492,7 @@ class SSH2
                 $this->send_binary_packet($packet);
                 $this->updateLogHistory('UNKNOWN (34)', 'SSH_MSG_KEXDH_GEX_REQUEST');
 
-                $response = $this->get_binary_packet();
+                $response = $this->get_key_exchange_packet();
 
                 [$type, $primeBytes, $gBytes] = Strings::unpackSSH2('Css', $response);
                 if ($type != MessageTypeExtra::KEXDH_GEX_GROUP) {
@@ -1537,7 +1537,7 @@ class SSH2
                 $this->updateLogHistory('UNKNOWN (32)', 'SSH_MSG_KEXDH_GEX_INIT');
         }
 
-        $response = $this->get_binary_packet();
+        $response = $this->get_key_exchange_packet();
 
         [
             $type,
@@ -1617,7 +1617,7 @@ class SSH2
         $packet = pack('C', MessageType::NEWKEYS);
         $this->send_binary_packet($packet);
 
-        $response = $this->get_binary_packet();
+        $response = $this->get_key_exchange_packet();
 
         if ($response === false) {
             $this->disconnect_helper(DisconnectReason::CONNECTION_LOST);
@@ -3178,6 +3178,22 @@ class SSH2
             }
         }
         return [$sec, $usec];
+    }
+
+    /**
+     * Reads a packet during key exchange, failing on a timeout or a closed connection.
+     *
+     * @return string
+     */
+    private function get_key_exchange_packet(): string
+    {
+        $packet = $this->get_binary_packet();
+        if (!is_string($packet)) {
+            $this->disconnect_helper(DisconnectReason::CONNECTION_LOST);
+            throw new ConnectionClosedException($this->is_timeout ? 'Timeout during key exchange' : 'Connection closed during key exchange');
+        }
+
+        return $packet;
     }
 
     /**
