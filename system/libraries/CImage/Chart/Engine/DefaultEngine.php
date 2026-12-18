@@ -111,7 +111,7 @@ class CImage_Chart_Engine_DefaultEngine extends CImage_Chart_EngineAbstract {
             $image->setGraphArea($graphLeft, $graphTop, $graphRight, $graphBottom);
             $scaleOptions = [
                 'drawSubTicks' => true,
-                'mode' => CImage_Chart_Constant::SCALE_MODE_FLOATING,
+                'mode' => $chart->isScaleStartZero() ? CImage_Chart_Constant::SCALE_MODE_START0 : CImage_Chart_Constant::SCALE_MODE_FLOATING,
                 'xReleasePercent' => 0,
                 //'yMargin'=>CImage_Chart_Constant::AUTO,
             ];
