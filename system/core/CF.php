@@ -842,6 +842,9 @@ final class CF {
                     $domain = $_SERVER['HTTP_HOST'];
                 }
             }
+            if (!preg_match('/^[A-Za-z0-9._-]+(:\d+)?$/', (string) $domain)) {
+                $domain = '';
+            }
         }
 
         return $domain;

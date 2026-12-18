@@ -24,7 +24,7 @@ final class CFData {
                 $file .= $row . DIRECTORY_SEPARATOR;
             }
         }
-        $file .= $dataName;
+        $file .= str_replace(['/', '\\', "\0"], '_', (string) $dataName);
 
         return $file;
     }
