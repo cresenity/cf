@@ -58,6 +58,11 @@ class CChart_ChartAbstract {
     private $legendPosition = CChart::POSITION_RIGHT;
 
     /**
+     * @var bool
+     */
+    private $scaleStartZero = false;
+
+    /**
      * X Axis.
      *
      * @var int
@@ -191,5 +196,25 @@ class CChart_ChartAbstract {
         $this->legendPosition = $position;
 
         return $this;
+    }
+
+    /**
+     * Start the value axis at zero instead of fitting it to the data range.
+     *
+     * @param bool $bool
+     *
+     * @return $this
+     */
+    public function setScaleStartZero($bool = true) {
+        $this->scaleStartZero = (bool) $bool;
+
+        return $this;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isScaleStartZero() {
+        return $this->scaleStartZero;
     }
 }
