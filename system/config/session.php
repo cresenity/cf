@@ -53,10 +53,9 @@ return [
      */
     'gc_probability' => 2,
     /**
-     * Enable this option to disable the cookie from being accessed when using a
-     * secure protocol. This option is only available in PHP 5.2 and above.
+     * Hide the session cookie from JavaScript.
      */
-    'httponly' => false,
+    'httponly' => true,
     /**
      * Restrict cookies to a specific path, typically the installation directory.
      */
