@@ -223,18 +223,6 @@ final class CF {
             include $bootstrapPath . 'bootstrap' . EXT;
         }
         CFBenchmark::stop(SYSTEM_BENCHMARK . '_environment_system_bootstrap');
-        //try to locate bootstrap files for modules
-        CFBenchmark::start(SYSTEM_BENCHMARK . '_environment_module_bootstrap');
-
-        foreach (CF::modules() as $module) {
-            $bootstrapPath = DOCROOT . 'modules' . DS . $module . DS;
-            if (file_exists($bootstrapPath . 'bootstrap' . EXT)) {
-                include $bootstrapPath . 'bootstrap' . EXT;
-            }
-        }
-
-        CFBenchmark::stop(SYSTEM_BENCHMARK . '_environment_module_bootstrap');
-
         //try to locate bootstrap files for application
         CFBenchmark::start(SYSTEM_BENCHMARK . '_environment_application_bootstrap');
         $bootstrapPath = DOCROOT . 'application' . DS . CF::appCode() . DS;
@@ -399,7 +387,6 @@ final class CF {
             $orgCode = CF::orgCode($domain);
             $appCode = $isDiffAppCode ? CF::appCode() : CF::appCode($domain);
 
-            $modules = CF::modules($domain);
             //when this domain is org
             if ($orgCode != null && strlen($orgCode) > 0) {
                 $paths[] = APPPATH . $appCode . DS . $orgCode . DS;
@@ -419,9 +406,6 @@ final class CF {
                 }
             }
 
-            foreach ($modules as $module) {
-                $paths[] = MODPATH . $module . DS;
-            }
             $paths[] = SYSPATH;
             $paths[] = DOCROOT;
             static::setInternalCache($cacheKey, $paths);
@@ -495,24 +479,6 @@ final class CF {
      *
      * @return bool
      */
-    /**
-     * Semua isi modules/ (modules/cresenity: vendor Google/Facebook/League lama, media) sudah deprecated;
-     * kelas yang masih dimuat dari sana dilaporkan ke kolektor deprecation lalu path-nya dikembalikan.
-     *
-     * @param string $class
-     * @param string $path
-     *
-     * @return string
-     */
-    protected static function reportDeprecatedModuleFile($class, $path) {
-        if (defined('MODPATH') && strpos($path, MODPATH) === 0) {
-            $relative = ltrim(substr($path, strlen(DOCROOT)), DS);
-            static::deprecated('modules: ' . $class, 'padanannya di system/libraries atau system/vendor (modules/ dihapus di 2.0)', '1.9', 'Kelas ' . $class . ' dimuat dari ' . $relative . ' (modules/ deprecated)');
-        }
-
-        return $path;
-    }
-
     public static function autoLoad($class, $directory = 'libraries') {
         if (class_exists($class, false)) {
             return true;
@@ -556,7 +522,7 @@ final class CF {
         if ($type == 'controllers') {
             foreach ($fileCandidates as $fileCandidate) {
                 if ($filename = self::findFile($type, $fileCandidate, false, false, false, false)) {
-                    require static::reportDeprecatedModuleFile($class, $filename);
+                    require $filename;
 
                     return true;
                 }
@@ -568,7 +534,7 @@ final class CF {
         }
 
         if ($filename = self::findFile($type, $file)) {
-            require static::reportDeprecatedModuleFile($class, $filename);
+            require $filename;
             $classNotFound = true;
 
             return true;
@@ -600,7 +566,7 @@ final class CF {
                 if ($path = self::findFile('vendor', $routingFile)) {
                     // Load the class file
 
-                    require static::reportDeprecatedModuleFile($class, $path);
+                    require $path;
 
                     if (class_exists($class) || interface_exists($class)) {
                         $classNotFound = false;
@@ -615,7 +581,7 @@ final class CF {
                     if ($path = self::findFile('tests', $routingFile)) {
                         // Load the class file
 
-                        require static::reportDeprecatedModuleFile($class, $path);
+                        require $path;
 
                         if (class_exists($class) || interface_exists($class)) {
                             $classNotFound = false;
@@ -629,7 +595,7 @@ final class CF {
             // find file at libraries
             if ($path = self::findFile($directory, $routingFile)) {
                 // Load the class file
-                require static::reportDeprecatedModuleFile($class, $path);
+                require $path;
                 $classNotFound = true;
 
                 return true;
@@ -645,7 +611,7 @@ final class CF {
                     if ($path = self::findFile($directory, $routingFile)) {
                         // Load the class file
 
-                        require static::reportDeprecatedModuleFile($class, $path);
+                        require $path;
                         $classNotFound = true;
 
                         return true;
