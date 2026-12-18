@@ -30,8 +30,7 @@ if (!defined('SYSPATH')) {
 }
 
 if (!defined('MODPATH')) {
-    $modPath = realpath(DOCROOT . 'modules');
-    define('MODPATH', $modPath . DS);
+    define('MODPATH', DOCROOT . 'modules' . DS);
 }
 
 if (!defined('APPPATH')) {

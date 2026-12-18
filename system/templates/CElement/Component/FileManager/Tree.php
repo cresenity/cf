@@ -11,7 +11,7 @@ defined('SYSPATH') or die('No direct access allowed.');
     <small class="d-block">Ver 2.0</small>
     <div class="row mt-3">
         <div class="col-4">
-            <img src="<?php echo curl::base() . 'modules/cresenity/media/img/filemanager/logo.png'; ?>" class="w-100">
+            <img src="<?php echo curl::base() . 'system/media/img/filemanager/logo.png'; ?>" class="w-100">
 
         </div>
 
