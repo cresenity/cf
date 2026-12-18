@@ -1867,7 +1867,9 @@ class CDatabase_Connection implements CDatabase_ConnectionInterface {
                 return implode(' AS ', $column);
             }
 
-            return preg_replace('/[^.*]+/', '`$0`', $column);
+            return preg_replace_callback('/[^.*]+/', function ($m) {
+                    return '`' . str_replace('`', '``', $m[0]) . '`';
+                }, $column);
         }
 
         $parts = explode(' ', $column);
@@ -1876,7 +1878,9 @@ class CDatabase_Connection implements CDatabase_ConnectionInterface {
         for ($i = 0, $c = count($parts); $i < $c; $i++) {
             // The column is always last
             if ($i == ($c - 1)) {
-                $column .= preg_replace('/[^.*]+/', '`$0`', $parts[$i]);
+                $column .= preg_replace_callback('/[^.*]+/', function ($m) {
+                    return '`' . str_replace('`', '``', $m[0]) . '`';
+                }, $parts[$i]);
             } else { // otherwise, it's a modifier
                 $column .= $parts[$i] . ' ';
             }
@@ -1902,7 +1906,7 @@ class CDatabase_Connection implements CDatabase_ConnectionInterface {
             return implode(' AS ', $table);
         }
 
-        return '`' . str_replace('.', '`.`', $table) . '`';
+        return '`' . str_replace(['`', '.'], ['``', '`.`'], $table) . '`';
     }
 
     /**

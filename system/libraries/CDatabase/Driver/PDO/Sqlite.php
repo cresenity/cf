@@ -82,7 +82,7 @@ class CDatabase_Driver_PDO_Sqlite extends CDatabase_Driver {
             return $table;
         }
 
-        return '`' . str_replace('.', '`.`', $table) . '`';
+        return '`' . str_replace(['`', '.'], ['``', '`.`'], $table) . '`';
     }
 
     public function escapeColumn($column) {
@@ -116,7 +116,9 @@ class CDatabase_Driver_PDO_Sqlite extends CDatabase_Driver {
                 return implode(' AS ', $column);
             }
 
-            return preg_replace('/[^.*]+/', '`$0`', $column);
+            return preg_replace_callback('/[^.*]+/', function ($m) {
+                    return '`' . str_replace('`', '``', $m[0]) . '`';
+                }, $column);
         }
 
         $parts = explode(' ', $column);
@@ -125,7 +127,9 @@ class CDatabase_Driver_PDO_Sqlite extends CDatabase_Driver {
         for ($i = 0, $c = count($parts); $i < $c; $i++) {
             // The column is always last
             if ($i == ($c - 1)) {
-                $column .= preg_replace('/[^.*]+/', '`$0`', $parts[$i]);
+                $column .= preg_replace_callback('/[^.*]+/', function ($m) {
+                    return '`' . str_replace('`', '``', $m[0]) . '`';
+                }, $parts[$i]);
             } else { // otherwise, it's a modifier
                 $column .= $parts[$i] . ' ';
             }

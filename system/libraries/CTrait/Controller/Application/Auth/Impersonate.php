@@ -43,6 +43,25 @@ trait CTrait_Controller_Application_Auth_Impersonate {
     }
 
     /**
+     * Only a relative path or a URL on the current host is allowed.
+     *
+     * @param string $url
+     *
+     * @return bool
+     */
+    protected function isSafeImpersonateRedirect($url) {
+        $url = (string) $url;
+        if (preg_match('#^/(?![/\\\\])#', $url)) {
+            return true;
+        }
+        $host = parse_url($url, PHP_URL_HOST);
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+
+        return $host !== null && $host !== false && in_array($scheme, ['http', 'https'], true)
+            && strcasecmp($host, c::request()->getHost()) === 0;
+    }
+
+    /**
      * @param int         $id
      * @param null|string $guardName
      *
@@ -94,7 +113,9 @@ trait CTrait_Controller_Application_Auth_Impersonate {
                     $redirectUrl = carr::get(CApp_Base::getRequestGet(), 'r');
                     if ($redirectUrl) {
                         $redirectUrl = urldecode($redirectUrl);
-                        return c::redirect($redirectUrl);
+                        if ($this->isSafeImpersonateRedirect($redirectUrl)) {
+                            return c::redirect($redirectUrl);
+                        }
                     }
                 }
             } else {

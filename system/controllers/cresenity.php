@@ -66,6 +66,15 @@ class Controller_Cresenity extends CController {
         }
     }
 
+    /**
+     * @param int $size
+     *
+     * @return int
+     */
+    protected function clampImageSize($size) {
+        return max(1, min(2000, (int) $size));
+    }
+
     public function ajax() {
         $args = func_get_args();
         $method = carr::get($args, 0);
@@ -123,14 +132,8 @@ class Controller_Cresenity extends CController {
             $text = urldecode($text);
         }
         //Create the image resource
-        $width = (int) $width;
-        $height = (int) $height;
-        if ($width <= 0) {
-            $width = 1;
-        }
-        if ($height <= 0) {
-            $height = 1;
-        }
+        $width = $this->clampImageSize($width);
+        $height = $this->clampImageSize($height);
         $image = imagecreate($width, $height);
         //Making of colors, we are changing HEX to RGB
         $bgColor = imagecolorallocate($image, base_convert(substr($bgColor, 0, 2), 16, 10), base_convert(substr($bgColor, 2, 2), 16, 10), base_convert(substr($bgColor, 4, 2), 16, 10));
@@ -179,7 +182,7 @@ class Controller_Cresenity extends CController {
     }
 
     public function transparent($width = 100, $height = 100) {
-        $img = imagecreatetruecolor($width, $height);
+        $img = imagecreatetruecolor($this->clampImageSize($width), $this->clampImageSize($height));
         imagesavealpha($img, true);
         $color = imagecolorallocatealpha($img, 0, 0, 0, 127);
         imagefill($img, 0, 0, $color);
@@ -375,6 +378,10 @@ class Controller_Cresenity extends CController {
     }
 
     public function symlink($appCode) {
+        $this->abortUnlessCli();
+        if (!preg_match('/^[a-z0-9_]+$/i', (string) $appCode)) {
+            return c::abort(404);
+        }
         $appDir = DOCROOT . 'application' . DS . $appCode;
         if (is_dir($appDir)) {
             //valid appCode, we will create the symlink for this appCode
@@ -398,6 +405,9 @@ class Controller_Cresenity extends CController {
     }
 
     public function clear() {
+        if (!CF::isCli() && CF::isProduction()) {
+            return c::abort(404);
+        }
         CView::blade()->clearCompiled();
     }
 
