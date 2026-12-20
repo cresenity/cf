@@ -9,8 +9,8 @@ class CReport_Jasper_Element_ColumnHeader extends CReport_Jasper_Element {
         //echo     (string)$child->xmlElement['printWhenExpression']."oi";
         $printWhenExpression = (string) $this->xmlElement->printWhenExpression;
         if ($printWhenExpression != '') {
-            $printWhenExpression = $report->getExpression($printWhenExpression, $row);
-            eval('if(' . $printWhenExpression . '){$print_expression_result=true;}');
+            $print_expression_result = $report->isExpressionTrue($printWhenExpression, $row);
+            $printWhenExpression = $print_expression_result ? 'true' : 'false';
         } else {
             $print_expression_result = true;
         }

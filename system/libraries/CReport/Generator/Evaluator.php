@@ -33,11 +33,9 @@ class CReport_Generator_Evaluator {
             preg_match_all("/H{(\w+)}/", $expression, $matchesH);
             if ($matchesH) {
                 foreach ($matchesH[1] as $matchH) {
-                    if (class_exists($matchH)) {
+                    if (class_exists($matchH) && is_subclass_of($matchH, CReport_Hook_HookInterface::class)) {
                         $hookClass = new $matchH($this->generator);
-                        if ($hookClass instanceof CReport_Hook_HookInterface) {
-                            $expression = $hookClass->getValue();
-                        }
+                        $expression = $hookClass->getValue();
                     }
                 }
             }

@@ -12,8 +12,8 @@ class CReport_Jasper_Element_PageHeader extends CReport_Jasper_Element {
             if ($printWhenExpression != '') {
                 $row = $report->getCurrentRow();
 
-                $printWhenExpression = $report->getExpression($printWhenExpression, $row);
-                eval('if(' . $printWhenExpression . '){$print_expression_result=true;}');
+                $print_expression_result = $report->isExpressionTrue($printWhenExpression, $row);
+                $printWhenExpression = $print_expression_result ? 'true' : 'false';
             } else {
                 $print_expression_result = true;
             }

@@ -14,8 +14,8 @@ class CReport_Jasper_Element_ColumnFooter extends CReport_Jasper_Element {
                 //echo     (string)$child->objElement['printWhenExpression']."oi";
                 $printWhenExpression = (string) $child->objElement->printWhenExpression;
                 if ($printWhenExpression != '') {
-                    $printWhenExpression = $report->getExpression($printWhenExpression, $row);
-                    eval('if(' . $printWhenExpression . '){$print_expression_result=true;}');
+                    $print_expression_result = $report->isExpressionTrue($printWhenExpression, $row);
+                    $printWhenExpression = $print_expression_result ? 'true' : 'false';
                 } else {
                     $print_expression_result = true;
                 }
