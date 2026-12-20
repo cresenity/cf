@@ -39,11 +39,14 @@ return [
     | endpoint devcloud (mis. 'https://devcloud.cresenity.com/v1/deprecations'), memakai key yang sama
     | dengan exceptionPush (devcloud.phpExceptionCollector.key); tanpa URL entri ditulis ke
     | temp/collector/deprecated untuk ditarik devcloud. `deprecatedLimit` = maksimal entri unik per proses.
+    | `deprecatedThrottle` = detik sebelum lokasi yang sama dilaporkan lagi oleh request lain (lewat cache;
+    | 0 = tiap proses melapor).
     | `deprecatedChannels` mengikuti pola exceptionChannels di atas, independen dari exceptionChannels.
     */
     'deprecated' => false,
     'deprecatedPush' => false,
     'deprecatedLimit' => 50,
+    'deprecatedThrottle' => 3600,
     'deprecatedChannels' => [],
 
     /*

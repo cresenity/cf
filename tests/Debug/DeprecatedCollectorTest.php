@@ -40,6 +40,27 @@ class UjiDebug_DeprecatedCollector extends CDebug_Collector_Deprecated {
      */
     public $finished = 0;
 
+    /**
+     * @var null|CCache_Repository cache klaim laporan; null = cache array baru per instance
+     */
+    public $cache;
+
+    /**
+     * @var bool lemparkan exception dari cache klaim
+     */
+    public $failCache = false;
+
+    protected function reportCache() {
+        if ($this->failCache) {
+            throw new RuntimeException('cache mati');
+        }
+        if ($this->cache === null) {
+            $this->cache = new CCache_Repository(new CCache_Driver_ArrayDriver());
+        }
+
+        return $this->cache;
+    }
+
     public function put($data) {
         if ($this->failPut) {
             throw new RuntimeException('disk penuh');
@@ -67,6 +88,39 @@ class UjiDebug_DeprecatedCollector extends CDebug_Collector_Deprecated {
 
     protected function finishRequest() {
         $this->finished++;
+    }
+}
+
+/**
+ * Kolektor yang merekam argumen sendPushRequest() tanpa membuka socket.
+ */
+class UjiDebug_DeprecatedPushCollector extends CDebug_Collector_Deprecated {
+    /**
+     * @var array
+     */
+    public $requests = [];
+
+    /**
+     * @var bool
+     */
+    public $awaitable = true;
+
+    protected function sendPushRequest($data, $url, $responseTimeout = null, $connectTimeout = 0.3) {
+        $this->requests[] = ['responseTimeout' => $responseTimeout, 'connectTimeout' => $connectTimeout];
+
+        return true;
+    }
+
+    protected function canAwaitPushResponse() {
+        return $this->awaitable;
+    }
+
+    public function push($data, $url) {
+        return $this->pushToDevcloud($data, $url);
+    }
+
+    public static function successful($statusLine) {
+        return static::isSuccessfulStatusLine($statusLine);
     }
 }
 
@@ -101,12 +155,13 @@ class DeprecatedCollectorTest extends TestCase {
     protected $originalConfig = [];
 
     protected function setUp(): void {
-        foreach (['collector.deprecated', 'collector.deprecatedPush', 'collector.deprecatedLimit'] as $key) {
+        foreach (['collector.deprecated', 'collector.deprecatedPush', 'collector.deprecatedLimit', 'collector.deprecatedThrottle'] as $key) {
             $this->originalConfig[$key] = CConfig::repository()->get($key);
         }
         CConfig::repository()->set('collector.deprecated', true);
         CConfig::repository()->set('collector.deprecatedPush', false);
         CConfig::repository()->set('collector.deprecatedLimit', 50);
+        CConfig::repository()->set('collector.deprecatedThrottle', 3600);
         $this->collector = new UjiDebug_DeprecatedCollector();
         $property = new ReflectionProperty(CDebug_CollectorManager::class, 'deprecated');
         $property->setAccessible(true);
@@ -326,5 +381,46 @@ class DeprecatedCollectorTest extends TestCase {
         //clang::__ (system/helpers) memanggil CManager::lang(): hanya clang::__ sendiri yang tercatat
         clang::__('x');
         $this->assertSame(['CManager::lang', 'clang::__'], array_column($this->collector->stored, 'api'));
+    }
+
+    public function testSameLocationIsReportedOncePerThrottleWindowAcrossRequests() {
+        $shared = new CCache_Repository(new CCache_Driver_ArrayDriver());
+        $requests = [];
+        for ($i = 0; $i < 2; $i++) {
+            $collector = new UjiDebug_DeprecatedCollector();
+            $collector->cache = $shared;
+            $requests[] = $collector->collect('lama', ['api' => 'UjiDebug_LegacyApi::shared']);
+        }
+        $this->assertNotNull($requests[0], 'request pertama melapor');
+        $this->assertNull($requests[1], 'request berikutnya dalam selang throttle dilewati');
+
+        CConfig::repository()->set('collector.deprecatedThrottle', 0);
+        $collector = new UjiDebug_DeprecatedCollector();
+        $collector->cache = $shared;
+        $this->assertNotNull($collector->collect('lama', ['api' => 'UjiDebug_LegacyApi::shared']), 'throttle 0 = tiap proses melapor');
+    }
+
+    public function testABrokenCacheDoesNotSilenceTheCollector() {
+        $this->collector->failCache = true;
+        $this->assertNotNull($this->collector->collect('lama', ['api' => 'UjiDebug_LegacyApi::cacheDown']));
+        $this->assertCount(1, $this->collector->stored);
+    }
+
+    public function testPushWaitsForTheStatusOnlyWhenNobodyIsWaitingOnTheResponse() {
+        $collector = new UjiDebug_DeprecatedPushCollector();
+        $collector->push(['message' => 'x'], 'https://devcloud.test/v1/deprecations');
+        $collector->awaitable = false;
+        $collector->push(['message' => 'x'], 'https://devcloud.test/v1/deprecations');
+
+        $this->assertSame(3, $collector->requests[0]['responseTimeout'], 'CLI / respons sudah ditutup: tunggu status');
+        $this->assertNull($collector->requests[1]['responseTimeout'], 'request web yang masih terbuka: kirim lalu tutup');
+    }
+
+    public function testOnlyA2xxStatusCountsAsDelivered() {
+        $this->assertTrue(UjiDebug_DeprecatedPushCollector::successful("HTTP/1.1 204 No Content\r\n"));
+        $this->assertTrue(UjiDebug_DeprecatedPushCollector::successful("HTTP/2 200\r\n"));
+        $this->assertFalse(UjiDebug_DeprecatedPushCollector::successful("HTTP/1.1 401 Unauthorized\r\n"));
+        $this->assertFalse(UjiDebug_DeprecatedPushCollector::successful("HTTP/1.1 429 Too Many Requests\r\n"));
+        $this->assertFalse(UjiDebug_DeprecatedPushCollector::successful(''), 'tanpa jawaban (timeout) = gagal, jatuh ke berkas');
     }
 }

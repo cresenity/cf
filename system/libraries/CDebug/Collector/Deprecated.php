@@ -4,7 +4,8 @@
  * Mengumpulkan pemakaian API yang sudah @deprecated, mengikuti pola CDebug_Collector_Exception:
  * dispatch() ke channel di `collector.deprecatedChannels` (default devcloud saja - push lalu
  * fallback ke berkas temp/collector/deprecated). Satu entri per (api, pesan, berkas & baris
- * pemanggil) per proses; dimatikan bila `collector.deprecated` false.
+ * pemanggil) per proses, dan lintas request sekali per `collector.deprecatedThrottle` detik;
+ * dimatikan bila `collector.deprecated` false.
  */
 class CDebug_Collector_Deprecated extends CDebug_Collector_Exception {
     /**
@@ -13,6 +14,13 @@ class CDebug_Collector_Deprecated extends CDebug_Collector_Exception {
      * @var array<string, true>
      */
     protected $collected = [];
+
+    /**
+     * True selama entri tertunda dikirim setelah respons ditutup.
+     *
+     * @var bool
+     */
+    protected $dispatchingPending = false;
 
     /**
      * Entri yang menunggu dikirim setelah respons selesai (request web dengan deprecatedPush).
@@ -54,6 +62,9 @@ class CDebug_Collector_Deprecated extends CDebug_Collector_Exception {
                 return null;
             }
             $this->collected[$key] = true;
+            if (!$this->claimReport($key)) {
+                return null;
+            }
             $data = $this->buildData((string) $message, $context, $frames);
 
             $this->dispatch($data, 'collector.deprecatedPush', 'collector.deprecatedChannels');
@@ -185,6 +196,57 @@ class CDebug_Collector_Deprecated extends CDebug_Collector_Exception {
     }
 
     /**
+     * Klaim lokasi ini untuk dilaporkan; false bila sudah dilaporkan request lain dalam selang throttle.
+     *
+     * @param string $key
+     *
+     * @return bool
+     */
+    protected function claimReport($key) {
+        $ttl = (int) CF::config('collector.deprecatedThrottle', 3600);
+        if ($ttl <= 0) {
+            return true;
+        }
+
+        try {
+            return (bool) $this->reportCache()->add('cf-deprecated:' . CF::appCode() . ':' . $key, 1, $ttl);
+        } catch (Throwable $e) {
+            return true;
+        }
+    }
+
+    /**
+     * @return CCache_Repository
+     */
+    protected function reportCache() {
+        return c::cache();
+    }
+
+    /**
+     * Saat menunggu tidak menahan pengguna (CLI atau respons sudah ditutup), push dianggap berhasil
+     * hanya bila devcloud menjawab 2xx; selain itu jatuh ke berkas.
+     *
+     * @param array  $data
+     * @param string $url
+     *
+     * @return bool
+     */
+    protected function pushToDevcloud($data, $url) {
+        if (!$this->canAwaitPushResponse()) {
+            return parent::pushToDevcloud($data, $url);
+        }
+
+        return $this->sendPushRequest($data, $url, 3, 2);
+    }
+
+    /**
+     * @return bool
+     */
+    protected function canAwaitPushResponse() {
+        return CF::isCli() || $this->dispatchingPending;
+    }
+
+    /**
      * Push ke devcloud (koneksi TLS sinkron, 15-30 ms) di request web ditunda sampai respons
      * selesai dikirim. CLI/daemon/worker tetap langsung: shutdown baru terjadi saat proses berhenti.
      *
@@ -219,6 +281,7 @@ class CDebug_Collector_Deprecated extends CDebug_Collector_Exception {
         $this->finishRequest();
         $pending = $this->pending;
         $this->pending = [];
+        $this->dispatchingPending = true;
         foreach ($pending as $item) {
             try {
                 parent::dispatch($item[0], $item[1], $item[2]);
@@ -226,6 +289,7 @@ class CDebug_Collector_Deprecated extends CDebug_Collector_Exception {
                 $this->logCollectFailure($e, new Exception((string) carr::get($item[0], 'message')));
             }
         }
+        $this->dispatchingPending = false;
     }
 
     /**
