@@ -59,7 +59,7 @@ class CCache_Driver_FileDriver extends CCache_DriverAbstract implements CCache_C
 
         try {
             $file->getExclusiveLock();
-        } catch (CCache_Exception_LockTimeoutException $e) {
+        } catch (CStorage_Exception_LockTimeoutException | CCache_Exception_LockTimeoutException $e) {
             $file->close();
 
             return false;
