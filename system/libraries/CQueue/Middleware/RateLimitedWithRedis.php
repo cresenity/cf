@@ -36,7 +36,7 @@ class CQueue_Middleware_RateLimitedWithRedis extends CQueue_Middleware_RateLimit
         foreach ($limits as $limit) {
             if ($this->tooManyAttempts($limit->key, $limit->maxAttempts, $limit->decayMinutes * 60)) {
                 return $this->shouldRelease
-                    ? $job->release($this->getTimeUntilNextRetry($limit->key))
+                    ? $job->release($this->releaseDelay($limit->key))
                     : false;
             }
         }
@@ -44,7 +44,7 @@ class CQueue_Middleware_RateLimitedWithRedis extends CQueue_Middleware_RateLimit
         foreach ($limits as $limit) {
             if (!$this->acquire($limit->key, $limit->maxAttempts, $limit->decayMinutes * 60)) {
                 return $this->shouldRelease
-                    ? $job->release($this->getTimeUntilNextRetry($limit->key))
+                    ? $job->release($this->releaseDelay($limit->key))
                     : false;
             }
         }

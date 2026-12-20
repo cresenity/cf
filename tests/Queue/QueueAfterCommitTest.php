@@ -152,6 +152,40 @@ class QueueAfterCommitTest extends TestCase {
         $this->assertFalse($lock->acquire(new QueueAfterCommitTestUniqueJob()));
     }
 
+    public function testBulkKeepsAfterCommitJobsUntilTheCommit() {
+        $queue = $this->makeQueue();
+
+        $this->connection->beginTransaction();
+        $queue->bulk([new QueueAfterCommitTestJob(), new QueueAfterCommitTestPlainJob(), new QueueAfterCommitTestJob()]);
+        $this->assertSame(1, $this->jobCount(), 'hanya job biasa yang langsung masuk');
+        $this->connection->commit();
+
+        $this->assertSame(3, $this->jobCount());
+    }
+
+    public function testBulkDropsAfterCommitJobsOnRollbackAndReleasesUniqueLocks() {
+        $queue = $this->makeQueue();
+        $job = new QueueAfterCommitTestUniqueJob();
+        $lock = new CQueue_UniqueLock(static::$cache);
+        $this->assertTrue($lock->acquire($job));
+
+        $this->connection->beginTransaction();
+        $queue->bulk([$job, new QueueAfterCommitTestJob()]);
+        $this->connection->rollback();
+
+        $this->assertSame(0, $this->jobCount());
+        $this->assertTrue($lock->acquire(new QueueAfterCommitTestUniqueJob()), 'kunci dilepas setelah rollback');
+    }
+
+    public function testBulkWithoutAfterCommitJobsInsertsImmediately() {
+        $queue = $this->makeQueue();
+
+        $this->connection->beginTransaction();
+        $queue->bulk([new QueueAfterCommitTestPlainJob(), new QueueAfterCommitTestPlainJob()]);
+
+        $this->assertSame(2, $this->jobCount());
+    }
+
     public function testQueueingAndQueuedEventsFireAroundThePush() {
         $events = [];
         CEvent::dispatcher()->listen(CQueue_Event_JobQueueing::class, function ($event) use (&$events) {

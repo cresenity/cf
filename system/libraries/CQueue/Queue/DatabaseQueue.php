@@ -182,6 +182,29 @@ class CQueue_Queue_DatabaseQueue extends CQueue_AbstractQueue {
      * @return mixed
      */
     public function bulk($jobs, $data = '', $queue = null) {
+        list($afterCommit, $immediate) = $this->partitionJobsByAfterCommit($jobs);
+
+        if (!empty($afterCommit)) {
+            $this->afterCommitForJobs($afterCommit, function () use ($afterCommit, $data, $queue) {
+                $this->insertBulk($afterCommit, $data, $queue);
+            });
+
+            return empty($immediate) ? true : $this->insertBulk($immediate, $data, $queue);
+        }
+
+        return $this->insertBulk($jobs, $data, $queue);
+    }
+
+    /**
+     * Insert the jobs in one statement.
+     *
+     * @param array|mixed $jobs
+     * @param mixed       $data
+     * @param null|string $queue
+     *
+     * @return mixed
+     */
+    protected function insertBulk($jobs, $data, $queue) {
         $queue = $this->getQueue($queue);
         $now = $this->availableAt();
 

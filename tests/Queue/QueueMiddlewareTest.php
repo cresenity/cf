@@ -275,7 +275,7 @@ class QueueMiddlewareTest extends TestCase {
     public function testOnlyTheLimiterNameSurvivesSerialization() {
         $middleware = (new CQueue_Middleware_RateLimited($this->kunci('terbatas')))->dontRelease();
 
-        $this->assertSame(['limiterName', 'shouldRelease'], $middleware->__sleep());
+        $this->assertSame(['limiterName', 'shouldRelease', 'releaseAfter'], $middleware->__sleep());
 
         $dibangun = unserialize(serialize($middleware));
 
