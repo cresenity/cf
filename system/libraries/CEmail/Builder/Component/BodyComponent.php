@@ -154,6 +154,7 @@ class CEmail_Builder_Component_BodyComponent extends CEmail_Builder_Component {
                 $options['props']['last'] = $sibling - 1 === $index;
                 $options['props']['sibling'] = $sibling;
                 $options['props']['nonRawSiblings'] = $nonRawSiblings;
+                $options['props']['rawAttrs'] = $children->getAttributes();
 
                 $component = CEmail::Builder()->createComponent($children->getComponentName(), $options);
             }

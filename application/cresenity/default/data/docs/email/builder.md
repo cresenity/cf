@@ -36,6 +36,11 @@ Demo yang merender hasilnya ke iframe: `demo/email/builder`.
 | `addSpacer()` | `c-spacer` | Jarak vertikal; `setHeight('20px')` (bawaan 20px) |
 | `addSocial()` / `addSocialElement()` | `c-social` / `c-social-element` | Ikon jejaring sosial; `setName('facebook')->setHref(...)` |
 | `addRaw()` | `c-raw` | HTML mentah apa adanya; isi lewat `add('<p>..</p>')` |
+| `addTable()` | `c-table` | Tabel data di dalam kolom; baris lewat `add('<tr>..</tr>')`. `setCellspacing()`, `setWidth('auto')` |
+| `addHero()` | `c-hero` | Blok gambar latar + konten, anak langsung body. `setBackgroundUrl()`, `setMode('fluid-height')` dengan `setBackgroundWidth()`/`setBackgroundHeight()`, atau `setHeight()` |
+| `addNavbar()` / `addNavbarLink()` | `c-navbar` / `c-navbar-link` | Menu tautan; `setBaseUrl()` digabung dengan `href` tiap link, `setHamburger('hamburger')` untuk menu lipat di mobile |
+| `addCarousel()` / `addCarouselImage()` | `c-carousel` / `c-carousel-image` | Galeri gambar dengan thumbnail dan panah; Outlook hanya menampilkan gambar pertama |
+| `addAccordion()` / `addAccordionElement()` | `c-accordion` / `c-accordion-element` | Daftar buka-tutup; tiap element berisi `addAccordionTitle()` dan `addAccordionText()` |
 
 Atribut diset dengan `set<NamaAtribut>()`: `setFontSize('14px')` menjadi `font-size`. Nilai atribut di-escape otomatis; isi teks lewat `add()` tidak (memang HTML).
 
@@ -53,6 +58,7 @@ Semua helper ini dipanggil pada `addHead()`.
 | `addBreakpoint($width)` | Lebar media query kolom bertumpuk (bawaan `480px`) |
 | `addStyle($css, $inline = false)` | CSS tambahan di `<head>`; `$inline = true` untuk CSS yang di-inline |
 | `addHeadAttributes()` | Default atribut, lihat di bawah |
+| `addHtmlAttributes()` | Atribut HTML bebas per selector CSS: `->addSelector('.cta a')->addHtmlAttribute('data-id', '42')` |
 
 #### Default atribut: `c-all` dan `c-class`
 
@@ -111,6 +117,12 @@ Contoh pesan: `atribut "color" tidak dikenal pada <c-body> dan diabaikan`.
 
 ---
 
+### Komponen interaktif
+
+Carousel, accordion, dan menu hamburger navbar memakai trik CSS (checkbox/radio). Klien yang tidak mendukungnya (Outlook, sebagian Gmail) menampilkan versi statis: carousel gambar pertama, accordion semua isi terbuka, navbar semua tautan. Pakai seperlunya.
+
+`addHtmlAttributes()` menerapkan atributnya ke HTML body setelah render. Elemen di dalam komentar kondisional Outlook (`<!--[if mso]>`) tidak ikut terpilih.
+
 ### Render bersarang dan worker
 
 Setiap `render()` memakai data globalnya sendiri, jadi merender email lain dari dalam sebuah komponen, atau merender banyak email berurutan dalam satu proses worker antrean, tidak saling menimpa. `CEmail::builder()->globalData()` mengembalikan data render yang sedang berjalan.
@@ -119,4 +131,4 @@ Setiap `render()` memakai data globalnya sendiri, jadi merender email lain dari 
 
 ### Dari XML (CML)
 
-`CEmail::builder()->toHtml($cml, $options)` menerima markup `<c-body>...</c-body>` dengan atribut dan opsi yang sama. Memakai tag di tabel di atas (`c-section`, `c-column`, ...), plus `c-head`, `c-attributes`, `c-all`, `c-class`, `c-title`, `c-preview`, `c-font`, `c-breakpoint`, `c-style`.
+`CEmail::builder()->toHtml($cml, $options)` menerima markup `<c-body>...</c-body>` dengan atribut dan opsi yang sama. Memakai tag di tabel di atas (`c-section`, `c-column`, ...), plus `c-head`, `c-attributes`, `c-all`, `c-class`, `c-title`, `c-preview`, `c-font`, `c-breakpoint`, `c-style`, `c-html-attributes` (anak `c-selector path="..."` berisi `c-html-attribute name="...">nilai</c-html-attribute>`).

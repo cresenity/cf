@@ -15,6 +15,11 @@ class Controller_Demo_Email_Builder extends \Cresenity\Demo\Controller {
         $defaults->addClass('lead')->setFontSize('18px')->setColor('#1568b0');
 
         $body = $builder->addBody()->setBackgroundColor('#f2f4f7')->setWidth('600px');
+        $hero = $body->addHero()->setMode('fluid-height')->setBackgroundUrl('https://picsum.photos/id/1018/600/240')->setBackgroundWidth('600px')->setBackgroundHeight('240px')->setPadding('60px 0');
+        $hero->addText()->setAlign('center')->setColor('#ffffff')->setFontSize('28px')->add('Promo Akhir Tahun');
+        $navbar = $body->addSection()->setBackgroundColor('#ffffff')->addColumn()->addNavbar()->setBaseUrl('https://cresenity.com')->setHamburger('hamburger');
+        $navbar->addNavbarLink()->setHref('/produk')->add('Produk');
+        $navbar->addNavbarLink()->setHref('/kontak')->add('Kontak');
         $wrapper = $body->addWrapper()->setBackgroundColor('#ffffff')->setPadding('24px 0');
         $section = $wrapper->addSection();
         $column = $section->addColumn();
@@ -23,6 +28,12 @@ class Controller_Demo_Email_Builder extends \Cresenity\Demo\Controller {
         $column->addSpacer()->setHeight('16px');
         $column->addButton()->setHref('https://cresenity.com')->setBackgroundColor('#1568b0')->add('Buka Dashboard');
         $column->addDivider()->setBorderWidth('1px')->setBorderColor('#dddddd');
+
+        $column->addTable()->setCellspacing('0')->add('<tr style="border-bottom:1px solid #ddd;text-align:left;"><th>Produk</th><th>Jumlah</th></tr><tr><td>Kopi</td><td>2</td></tr><tr><td>Teh</td><td>1</td></tr>');
+        $accordion = $column->addAccordion()->setBorder('1px solid #dddddd');
+        $faq = $accordion->addAccordionElement();
+        $faq->addAccordionTitle()->add('Kapan pesanan dikirim?');
+        $faq->addAccordionText()->add('Pesanan dikirim di hari kerja berikutnya.');
 
         $columns = $wrapper->addSection();
         $columns->addColumn()->addText()->setAlign('center')->add('Kolom kiri');

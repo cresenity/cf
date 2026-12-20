@@ -64,6 +64,7 @@ class CEmail_Builder_Parser {
         $globalData->set('inlineStyle', []);
         $globalData->set('headStyle', []);
         $globalData->set('componentHeadStyle', []);
+        $globalData->set('htmlAttributes', []);
         $globalData->set('headRaw', []);
         $globalData->set('mediaQueries', []);
         $globalData->set('preview', '');
@@ -87,7 +88,7 @@ class CEmail_Builder_Parser {
                 $validator->enforce();
             }
             $this->globalData->set('headRaw', $this->getHead());
-            $content = $this->getContent();
+            $content = CEmail_Builder_Component_HeadComponent_HtmlAttributes::apply($this->getContent(), $this->globalData->get('htmlAttributes', []));
 
             $renderer = new CEmail_Builder_Renderer($content, [], $this->globalData);
 
