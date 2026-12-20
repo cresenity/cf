@@ -272,6 +272,10 @@ class CHTTP_Client_PendingRequest {
     public function withBody($content, $contentType = 'application/json') {
         $this->bodyFormat('body');
 
+        $content = $this->normalizeRequestOptionValue($content);
+
+        $this->ensureValidRequestBody($content);
+
         $this->pendingBody = $content;
 
         $this->contentType($contentType);
@@ -1221,14 +1225,200 @@ class CHTTP_Client_PendingRequest {
      */
     protected function normalizeRequestOptions(array $options) {
         foreach ($options as $key => $value) {
-            if (is_array($value)) {
-                $options[$key] = $this->normalizeRequestOptions($value);
-            } elseif ($value instanceof CBase_String) {
-                $options[$key] = $value->toString();
+            if ($key === 'headers' && is_array($value)) {
+                $options[$key] = $this->normalizeHeaderValues($value);
+            } elseif (($key === 'query' || $key === 'form_params') && is_array($value)) {
+                $options[$key] = $this->normalizeNonFiniteFloatValues($this->normalizeRequestOptionValue($value));
+            } elseif ($key === 'multipart' && is_array($value)) {
+                $options[$key] = $this->normalizeMultipartOption($value);
+            } elseif ($key === 'body') {
+                $options[$key] = $this->normalizeRequestOptionValue($value);
+                $this->ensureValidRequestBody($options[$key]);
+            } else {
+                $options[$key] = $this->normalizeRequestOptionValue($value);
             }
         }
 
         return $options;
+    }
+
+    /**
+     * Convert string objects to plain strings, recursively.
+     *
+     * @param mixed $value
+     *
+     * @return mixed
+     */
+    protected function normalizeRequestOptionValue($value) {
+        if (is_array($value)) {
+            foreach ($value as $key => $item) {
+                $value[$key] = $this->normalizeRequestOptionValue($item);
+            }
+
+            return $value;
+        }
+
+        return $value instanceof CBase_String ? $value->toString() : $value;
+    }
+
+    /**
+     * @param array $headers
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @return array
+     */
+    protected function normalizeHeaderValues(array $headers) {
+        foreach ($headers as $name => $value) {
+            if (is_array($value)) {
+                if ($value === []) {
+                    $headers[$name] = '';
+
+                    continue;
+                }
+                foreach ($value as $index => $item) {
+                    $value[$index] = $this->normalizeHeaderValue($item);
+                }
+                $headers[$name] = $value;
+            } else {
+                $headers[$name] = $this->normalizeHeaderValue($value);
+            }
+        }
+
+        return $headers;
+    }
+
+    /**
+     * @param mixed $value
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @return string
+     */
+    protected function normalizeHeaderValue($value) {
+        if ($value === null) {
+            return '';
+        }
+        if (is_scalar($value)) {
+            return $this->normalizeScalarString($value);
+        }
+        if ($value instanceof CBase_String) {
+            return $value->toString();
+        }
+
+        throw new InvalidArgumentException('HTTP header values must be scalar, null, CBase_String, or arrays of those.');
+    }
+
+    /**
+     * @param array $values
+     *
+     * @return array
+     */
+    protected function normalizeNonFiniteFloatValues(array $values) {
+        foreach ($values as $key => $value) {
+            if (is_array($value)) {
+                $values[$key] = $this->normalizeNonFiniteFloatValues($value);
+            } elseif (is_float($value) && !is_finite($value)) {
+                $values[$key] = $this->normalizeScalarString($value);
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * @param mixed $value
+     *
+     * @return string
+     */
+    protected function normalizeScalarString($value) {
+        if (is_float($value) && !is_finite($value)) {
+            if (is_nan($value)) {
+                return 'NAN';
+            }
+
+            return $value > 0 ? 'INF' : '-INF';
+        }
+
+        return (string) $value;
+    }
+
+    /**
+     * @param array $multipart
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @return array
+     */
+    protected function normalizeMultipartOption(array $multipart) {
+        foreach ($multipart as $index => $part) {
+            if (!is_array($part)) {
+                $multipart[$index] = $this->normalizeRequestOptionValue($part);
+
+                continue;
+            }
+            foreach ($part as $key => $value) {
+                if ($key === 'headers' && is_array($value)) {
+                    foreach ($value as $name => $headerValue) {
+                        $part['headers'][$name] = $headerValue === [] ? '' : $this->normalizeMultipartHeaderValue($headerValue);
+                    }
+
+                    continue;
+                }
+                $part[$key] = $this->normalizeRequestOptionValue($value);
+                if ($key === 'contents') {
+                    if (is_array($part[$key])) {
+                        $part[$key] = $this->normalizeNonFiniteFloatValues($part[$key]);
+                    } elseif (is_float($part[$key]) && !is_finite($part[$key])) {
+                        $part[$key] = $this->normalizeScalarString($part[$key]);
+                    }
+                }
+            }
+            $multipart[$index] = $part;
+        }
+
+        return $multipart;
+    }
+
+    /**
+     * @param mixed $value
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @return string
+     */
+    protected function normalizeMultipartHeaderValue($value) {
+        if ($value === null) {
+            return '';
+        }
+        if (is_scalar($value)) {
+            return $this->normalizeScalarString($value);
+        }
+        if ($value instanceof CBase_String) {
+            return $value->toString();
+        }
+
+        throw new InvalidArgumentException('Multipart header values must be scalar, null, or CBase_String.');
+    }
+
+    /**
+     * Reject a body Guzzle cannot turn into a stream.
+     *
+     * @param mixed $body
+     *
+     * @throws \InvalidArgumentException
+     *
+     * @return void
+     */
+    protected function ensureValidRequestBody($body) {
+        if ($body === null || is_scalar($body) || is_resource($body) || is_callable($body)) {
+            return;
+        }
+        if (is_object($body) && ($body instanceof \Psr\Http\Message\StreamInterface || $body instanceof Iterator || method_exists($body, '__toString'))) {
+            return;
+        }
+
+        throw new InvalidArgumentException('HTTP request body must be a string, scalar, resource, stream, iterator, stringable object, callable, or null; ' . gettype($body) . ' given.');
     }
 
     /**
