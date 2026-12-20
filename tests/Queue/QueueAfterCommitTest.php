@@ -183,20 +183,24 @@ class QueueAfterCommitTest extends TestCase {
         $this->assertFalse($job->afterCommit);
     }
 
-    /**
-     * Perilaku saat ini (belum diperbaiki): listener sinkron ber-$afterCommit langsung jalan, karena
-     * CEvent_Dispatcher::handlerShouldBeDispatchedAfterDatabaseTransactions() menunggu binding
-     * container 'db.transactions' yang tidak pernah didaftarkan.
-     */
-    public function testSyncListenerAfterCommitCurrentlyRunsImmediately() {
+    public function testSyncListenerWithAfterCommitWaitsForTheCommit() {
         $dispatcher = new CEvent_Dispatcher();
         QueueAfterCommitTestSyncListener::$calls = 0;
         $dispatcher->listen('uji.after-commit', QueueAfterCommitTestSyncListener::class . '@handle');
 
         $this->connection->beginTransaction();
         $dispatcher->dispatch('uji.after-commit');
-
+        $this->assertSame(0, QueueAfterCommitTestSyncListener::$calls, 'menunggu commit');
+        $this->connection->commit();
         $this->assertSame(1, QueueAfterCommitTestSyncListener::$calls);
+
+        $this->connection->beginTransaction();
+        $dispatcher->dispatch('uji.after-commit');
+        $this->connection->rollback();
+        $this->assertSame(1, QueueAfterCommitTestSyncListener::$calls, 'dibuang saat rollback');
+
+        $dispatcher->dispatch('uji.after-commit');
+        $this->assertSame(2, QueueAfterCommitTestSyncListener::$calls, 'di luar transaksi langsung jalan');
     }
 }
 

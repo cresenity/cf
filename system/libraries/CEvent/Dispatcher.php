@@ -523,7 +523,7 @@ class CEvent_Dispatcher implements CEvent_DispatcherInterface {
      * @return bool
      */
     protected function handlerShouldBeDispatchedAfterDatabaseTransactions($listener) {
-        return ($listener->afterCommit ?? null) && $this->container->bound('db.transactions');
+        return (bool) ($listener->afterCommit ?? null);
     }
 
     /**
