@@ -334,6 +334,49 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
     }
 
     /**
+     * Split jobs into those that must wait for open transactions to commit and those pushed now.
+     *
+     * @param array|mixed $jobs
+     *
+     * @return array [afterCommitJobs, immediateJobs]
+     */
+    protected function partitionJobsByAfterCommit($jobs) {
+        $afterCommit = [];
+        $immediate = [];
+        foreach ((array) $jobs as $job) {
+            if ($this->shouldDispatchAfterCommit($job)) {
+                $afterCommit[] = $job;
+            } else {
+                $immediate[] = $job;
+            }
+        }
+
+        return [$afterCommit, $immediate];
+    }
+
+    /**
+     * Run the callback once open transactions commit, releasing unique locks of the jobs on rollback.
+     *
+     * @param array    $jobs
+     * @param callable $callback
+     *
+     * @return mixed
+     */
+    protected function afterCommitForJobs(array $jobs, $callback) {
+        $transactionManager = CDatabase::transactionManager();
+
+        foreach ($jobs as $job) {
+            if ($job instanceof CQueue_Contract_ShouldBeUniqueInterface) {
+                $transactionManager->addCallbackForRollback(function () use ($job) {
+                    (new CQueue_UniqueLock(c::cache()->driver()))->release($job);
+                });
+            }
+        }
+
+        return $transactionManager->addCallback($callback);
+    }
+
+    /**
      * Determine if the job should be dispatched after all database transactions have committed.
      *
      * @param \Closure|string|object $job
