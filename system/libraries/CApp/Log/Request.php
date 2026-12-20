@@ -9,9 +9,14 @@ use CApp_Base as Base;
 
 use CApp_Navigation_Helper as NavHelper;
 
+/**
+ * @deprecated 1.9 request logging is no longer maintained
+ */
 class CApp_Log_Request {
     /**
      * @param array $data
+     *
+     * @deprecated 1.9 request logging is no longer maintained
      *
      * @return bool|void
      */
@@ -41,7 +46,7 @@ class CApp_Log_Request {
         $nav_label = '';
         $action_label = '';
         $action_name = '';
-        $controller = c::router()->current()->getController();
+        $controller = c::router()->current()->getRouteData()->getController();
         if ($controller == 'cresenity') {
             return false;
         }
@@ -78,7 +83,7 @@ class CApp_Log_Request {
             'user_id' => $userId,
             'uri' => c::router()->current()->getRouteData()->getCompleteUri(),
             'routed_uri' => c::router()->current()->getRouteData()->getRoutedUri(),
-            'controller' => c::router()->current()->getController(),
+            'controller' => $controller,
             'method' => c::router()->current()->getRouteData()->getMethod(),
             'query_string' => c::router()->current()->getRouteData()->getQueryString(),
             'nav' => $nav_name,
