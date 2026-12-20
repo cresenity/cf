@@ -38,6 +38,32 @@ class HttpOptInMiddlewareTest extends TestCase {
         $this->assertSame('SAMEORIGIN', $response->headers->get('X-Frame-Options'));
     }
 
+    public function testSecurityHeaderMiddlewaresKeepAnExistingHeaderWithoutDuplicating() {
+        $existing = new CHTTP_Response('ok', 200, [
+            'X-Frame-Options' => 'DENY',
+            'Strict-Transport-Security' => 'max-age=63072000',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
+        $response = $this->pass(new CHTTP_Middleware_FrameGuard(), $this->get(), [], $existing);
+        $response = $this->pass(new CHTTP_Middleware_Hsts(), $this->get(), [], $response);
+        $response = $this->pass(new CHTTP_Middleware_SecurityHeaders(), $this->get(), [], $response);
+
+        $this->assertSame(['DENY'], $response->headers->all('x-frame-options'));
+        $this->assertSame(['max-age=63072000'], $response->headers->all('strict-transport-security'));
+        $this->assertSame(['nosniff'], $response->headers->all('x-content-type-options'));
+        $this->assertSame(['no-referrer'], $response->headers->all('referrer-policy'));
+    }
+
+    public function testHstsAndSecurityHeadersAreAddedWhenMissing() {
+        $response = $this->pass(new CHTTP_Middleware_Hsts(), $this->get());
+        $response = $this->pass(new CHTTP_Middleware_SecurityHeaders(), $this->get(), [], $response);
+
+        $this->assertSame('max-age=' . (int) CF::config('app.security.hsts_max_age', 86400), $response->headers->get('Strict-Transport-Security'));
+        $this->assertSame('nosniff', $response->headers->get('X-Content-Type-Options'));
+        $this->assertSame('strict-origin-when-cross-origin', $response->headers->get('Referrer-Policy'));
+    }
+
     public function testPrefersJsonTurnsBroadAcceptHeadersIntoJson() {
         foreach ([null, '', '*/*', 'application/*', '*/*;q=0.8, application/*'] as $accept) {
             $request = $this->get('https://contoh.test/x', $accept === null ? [] : ['HTTP_ACCEPT' => $accept]);
