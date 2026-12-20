@@ -128,6 +128,32 @@ class Resource_ConversionTemporaryFilesTest extends TestCase {
         $this->assertFalse($this->resource->hasGeneratedConversion('rusak'), 'flag kembali false, bukan tetap true');
         $this->assertFileDoesNotExist($this->baseDir . '/conversions/uji-rusak.jpg');
     }
+
+    public function testAGeneratorReturningNoImageFailsWithAClearMessage() {
+        $this->resource->markAsConversionGenerated('thumb', true);
+        $conversions = new CResources_ConversionCollection([
+            CResources_Conversion::create('thumb')->width(10)->nonQueued(),
+        ]);
+
+        try {
+            (new Resource_ConversionTemporaryFilesTest_NullGeneratorManipulator())->performConversions($conversions, $this->resource);
+            $this->fail('generator tanpa hasil harus melempar');
+        } catch (CResources_Exception_InvalidConversion $e) {
+            $this->assertStringContainsString('could not create an image from `uji.jpg`', $e->getMessage());
+        }
+
+        $this->assertFalse($this->resource->hasGeneratedConversion('thumb'));
+    }
+}
+
+class Resource_ConversionTemporaryFilesTest_NullGeneratorManipulator extends CResources_FileManipulator {
+    public function determineImageGenerator(CModel_Resource_ResourceInterface $resource) {
+        return new class() extends CResources_ImageGenerator_FileType_ImageType {
+            public function convert($path, ?CResources_Conversion $conversion = null) {
+                return null;
+            }
+        };
+    }
 }
 
 class Resource_ConversionTemporaryFilesTest_FailingConversion extends CResources_Conversion {

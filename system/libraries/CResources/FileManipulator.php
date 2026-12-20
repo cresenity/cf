@@ -94,6 +94,9 @@ class CResources_FileManipulator {
 
                 try {
                     $copiedOriginalFile = $imageGenerator->convert($copiedOriginalFile, $conversion);
+                    if (!$copiedOriginalFile) {
+                        throw CResources_Exception_InvalidConversion::generatorProducedNoImage($imageGenerator->getType(), $resource->file_name);
+                    }
                     $manipulationResult = $this->performManipulations($resource, $conversion, $copiedOriginalFile);
                     $newFileName = pathinfo($resource->file_name, PATHINFO_FILENAME)
                             . '-' . $conversion->getName()
