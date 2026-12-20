@@ -44,7 +44,7 @@ $contentColClass = $tabPosition == 'top' ? 'row-tab-content row-tab-content-top'
                                 <?php if (strlen($tab->getIcon()) > 0) { ?>
                                 <span class="icon"><i class="<?php echo c::e($tab->getIcon()); ?>"></i></span>
                                 <?php } ?>
-                                <?php echo $tab->getLabel(); ?>
+                                <?php echo $tab->getTranslationLabel(); ?>
                             </a>
                         </li>
                         <?php } ?>
@@ -63,7 +63,7 @@ $contentColClass = $tabPosition == 'top' ? 'row-tab-content row-tab-content-top'
                             <i class="icon-<?php echo $activeTab ? c::e($activeTab->getIcon()) : ''; ?>"></i>
                         </span>
                         <?php } ?>
-                        <h5><?php echo $activeTab ? $activeTab->getLabel() : ''; ?></h5>
+                        <h5><?php echo $activeTab ? $activeTab->getTranslationLabel() : ''; ?></h5>
                     </div>
                     <?php } ?>
                     <div class="<?php echo c::e($widgetBodyClass); ?> tab-widget-body">
