@@ -79,6 +79,13 @@ class clog {
         return c::db()->insert('log_login_fail', $data);
     }
 
+    /**
+     * @param null|int $user_id unused
+     *
+     * @return void
+     *
+     * @deprecated 1.6 request logging is no longer maintained
+     */
     public static function request($user_id = null) {
         CF::deprecated(__METHOD__, 'c::log()', '1.6', null, true);
         CApp_Log_Request::populate();
