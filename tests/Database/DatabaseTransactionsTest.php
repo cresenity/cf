@@ -192,6 +192,60 @@ class DatabaseTransactionsTest extends TestCase {
         $this->assertCount(0, $manager->getTransactions());
     }
 
+    public function testAfterRollBackCallbacksRunOnRollbackOnly() {
+        $this->connection->setTransactionManager(new CDatabase_TransactionManager());
+        $ran = [];
+
+        $this->connection->transaction(function () use (&$ran) {
+            $this->connection->afterRollBack(function () use (&$ran) {
+                $ran[] = 'commit';
+            });
+        });
+
+        try {
+            $this->connection->transaction(function () use (&$ran) {
+                $this->connection->afterRollBack(function () use (&$ran) {
+                    $ran[] = 'rollback';
+                });
+
+                throw new RuntimeException('batal');
+            });
+        } catch (RuntimeException $e) {
+        }
+
+        $this->assertSame(['rollback'], $ran, 'callback rollback tidak jalan saat commit');
+    }
+
+    public function testAfterRollBackOnSavepointRunsOnlyForTheRolledBackLevel() {
+        $this->connection->setTransactionManager(new CDatabase_TransactionManager());
+        $ran = [];
+
+        $this->connection->beginTransaction();
+        $this->connection->afterRollBack(function () use (&$ran) {
+            $ran[] = 'luar';
+        });
+        $this->connection->beginTransaction();
+        $this->connection->afterRollBack(function () use (&$ran) {
+            $ran[] = 'dalam';
+        });
+        $this->connection->rollback();
+        $this->assertSame(['dalam'], $ran);
+
+        $this->connection->rollback();
+        $this->assertSame(['dalam', 'luar'], $ran);
+    }
+
+    public function testAfterRollBackOutsideATransactionIsANoop() {
+        $this->connection->setTransactionManager(new CDatabase_TransactionManager());
+        $ran = false;
+
+        $this->connection->afterRollBack(function () use (&$ran) {
+            $ran = true;
+        });
+
+        $this->assertFalse($ran);
+    }
+
     public function testAfterCommitWithoutAManagerThrows() {
         $this->connection->setTransactionManager(null);
 

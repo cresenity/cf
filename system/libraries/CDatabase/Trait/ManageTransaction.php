@@ -386,4 +386,21 @@ trait CDatabase_Trait_ManageTransaction {
 
         throw new RuntimeException('Transactions Manager has not been set.');
     }
+
+    /**
+     * Execute the callback if the current transaction rolls back; no-op outside a transaction.
+     *
+     * @param callable $callback
+     *
+     * @throws \RuntimeException
+     *
+     * @return void
+     */
+    public function afterRollBack($callback) {
+        if ($this->transactionsManager) {
+            return $this->transactionsManager->addCallbackForRollback($callback);
+        }
+
+        throw new RuntimeException('Transactions Manager has not been set.');
+    }
 }
