@@ -46,14 +46,20 @@ class CDatabase_TransactionManager {
      * @return void
      */
     public function rollback($connection, $level) {
-        $this->transactions = $this->transactions->reject(function ($transaction) use ($connection, $level) {
+        list($rolledBack, $remaining) = $this->transactions->partition(function ($transaction) use ($connection, $level) {
             return $transaction->connection == $connection
                    && $transaction->level > $level;
-        })->values();
+        });
+
+        $this->transactions = $remaining->values();
 
         if ($this->transactions->isEmpty()) {
             $this->callbacksShouldIgnore = null;
         }
+
+        $rolledBack->reverse()->each(function ($transaction) {
+            $transaction->executeCallbacksForRollback();
+        });
     }
 
     /**
@@ -92,6 +98,19 @@ class CDatabase_TransactionManager {
         }
 
         $callback();
+    }
+
+    /**
+     * Register a callback to run if the current transaction is rolled back; no-op outside a transaction.
+     *
+     * @param callable $callback
+     *
+     * @return void
+     */
+    public function addCallbackForRollback($callback) {
+        if ($current = $this->callbackApplicableTransactions()->last()) {
+            $current->addCallbackForRollback($callback);
+        }
     }
 
     /**

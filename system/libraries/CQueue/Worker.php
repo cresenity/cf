@@ -260,6 +260,8 @@ class CQueue_Worker {
         // signals supported in recent versions of PHP to accomplish it conveniently.
         pcntl_signal(SIGALRM, function () use ($job, $options) {
             if ($job) {
+                $this->rollBackOpenTransactions();
+
                 $this->markJobAsFailedIfWillExceedMaxAttempts(
                     $job->getConnectionName(),
                     $job,
@@ -290,6 +292,23 @@ class CQueue_Worker {
         pcntl_alarm(
             max($this->timeoutForJob($job, $options), 0)
         );
+    }
+
+    /**
+     * Roll back transactions a timed-out job left open, so the failed-job record is not written inside them.
+     *
+     * @return void
+     */
+    protected function rollBackOpenTransactions() {
+        foreach (CDatabase::manager()->getConnections() as $connection) {
+            try {
+                if ($connection->transactionLevel() > 0) {
+                    $connection->rollback(0);
+                }
+            } catch (Throwable $e) {
+                // Koneksi mati; proses akan dihentikan.
+            }
+        }
     }
 
     /**

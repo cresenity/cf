@@ -23,6 +23,13 @@ class CDatabase_TransactionRecord {
     protected $callbacks = [];
 
     /**
+     * The callbacks that should be executed after rolling back.
+     *
+     * @var array
+     */
+    protected $callbacksForRollback = [];
+
+    /**
      * Create a new database transaction record instance.
      *
      * @param string $connection
@@ -55,6 +62,37 @@ class CDatabase_TransactionRecord {
         foreach ($this->callbacks as $callback) {
             $callback();
         }
+    }
+
+    /**
+     * Register a callback to be executed after rolling back.
+     *
+     * @param callable $callback
+     *
+     * @return void
+     */
+    public function addCallbackForRollback($callback) {
+        $this->callbacksForRollback[] = $callback;
+    }
+
+    /**
+     * Execute all of the rollback callbacks.
+     *
+     * @return void
+     */
+    public function executeCallbacksForRollback() {
+        foreach ($this->callbacksForRollback as $callback) {
+            $callback();
+        }
+    }
+
+    /**
+     * Get all of the rollback callbacks.
+     *
+     * @return array
+     */
+    public function getCallbacksForRollback() {
+        return $this->callbacksForRollback;
     }
 
     /**

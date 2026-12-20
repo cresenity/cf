@@ -298,17 +298,38 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
         if ($this->shouldDispatchAfterCommit($job)) {
             $transactionManager = CDatabase::transactionManager();
 
+            if ($job instanceof CQueue_Contract_ShouldBeUniqueInterface) {
+                $transactionManager->addCallbackForRollback(function () use ($job) {
+                    (new CQueue_UniqueLock(c::cache()->driver()))->release($job);
+                });
+            }
+
             return $transactionManager->addCallback(
                 function () use ($payload, $queue, $delay, $callback, $job) {
-                    return c::tap($callback($payload, $queue, $delay), function ($jobId) use ($job) {
-                        $this->raiseJobQueuedEvent($jobId, $job);
-                    });
+                    return $this->pushAndRaiseEvents($job, $payload, $queue, $delay, $callback);
                 }
             );
         }
 
-        return c::tap($callback($payload, $queue, $delay), function ($jobId) use ($job) {
-            $this->raiseJobQueuedEvent($jobId, $job);
+        return $this->pushAndRaiseEvents($job, $payload, $queue, $delay, $callback);
+    }
+
+    /**
+     * Push the payload through the callback, raising the queueing and queued events around it.
+     *
+     * @param \Closure|string|object                    $job
+     * @param string                                    $payload
+     * @param string                                    $queue
+     * @param null|\DateTimeInterface|\DateInterval|int $delay
+     * @param callable                                  $callback
+     *
+     * @return mixed
+     */
+    protected function pushAndRaiseEvents($job, $payload, $queue, $delay, $callback) {
+        $this->raiseJobQueueingEvent($queue, $job, $payload, $delay);
+
+        return c::tap($callback($payload, $queue, $delay), function ($jobId) use ($job, $queue, $payload, $delay) {
+            $this->raiseJobQueuedEvent($jobId, $job, $queue, $payload, $delay);
         });
     }
 
@@ -320,6 +341,10 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
      * @return bool
      */
     protected function shouldDispatchAfterCommit($job) {
+        if ($job instanceof CQueue_Contract_ShouldQueueAfterCommitInterface) {
+            return !(isset($job->afterCommit) && $job->afterCommit === false);
+        }
+
         if (is_object($job) && isset($job->afterCommit)) {
             return $job->afterCommit;
         }
@@ -334,13 +359,43 @@ abstract class CQueue_AbstractQueue implements CQueue_QueueInterface {
     /**
      * Raise the job queued event.
      *
-     * @param null|string|int        $jobId
-     * @param \Closure|string|object $job
+     * @param null|string|int                           $jobId
+     * @param \Closure|string|object                    $job
+     * @param null|string                               $queue
+     * @param null|string                               $payload
+     * @param null|\DateTimeInterface|\DateInterval|int $delay
      *
      * @return void
      */
-    protected function raiseJobQueuedEvent($jobId, $job) {
-        CEvent::dispatcher()->dispatch(new CQueue_Event_JobQueued($this->connectionName, $jobId, $job));
+    protected function raiseJobQueuedEvent($jobId, $job, $queue = null, $payload = null, $delay = null) {
+        CEvent::dispatcher()->dispatch(new CQueue_Event_JobQueued(
+            $this->connectionName,
+            $jobId,
+            $job,
+            $queue,
+            $payload,
+            $delay === null ? null : $this->secondsUntil($delay)
+        ));
+    }
+
+    /**
+     * Raise the job queueing event.
+     *
+     * @param string                                    $queue
+     * @param \Closure|string|object                    $job
+     * @param string                                    $payload
+     * @param null|\DateTimeInterface|\DateInterval|int $delay
+     *
+     * @return void
+     */
+    protected function raiseJobQueueingEvent($queue, $job, $payload, $delay) {
+        CEvent::dispatcher()->dispatch(new CQueue_Event_JobQueueing(
+            $this->connectionName,
+            $queue,
+            $job,
+            $payload,
+            $delay === null ? null : $this->secondsUntil($delay)
+        ));
     }
 
     /**
