@@ -17,9 +17,9 @@ class Controller_Legacy extends CController {
     public function index() {
         $app = CApp::instance();
 
-        $widget = $app->add_widget()->set_title('Dashboard');
+        $widget = $app->addWidget()->setTitle('Dashboard');
         $widget->add('<h2>Welcome</h2>');
-        $div = $widget->add_div();
+        $div = $widget->addDiv();
         $div->add('<p>This is for testing purpose only when cresenity run on legacy framework (Cresenity 1.0 with old themes)</p>');
         $div->add('<p>This is theme now is deprecated and not supportable anymore, <strong>please do not use this template anymore</strong></p>');
 
