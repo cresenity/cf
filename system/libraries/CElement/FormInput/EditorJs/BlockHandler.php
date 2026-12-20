@@ -264,14 +264,29 @@ class CElement_FormInput_EditorJs_BlockHandler {
         $sanitizer->set('AutoFormat.RemoveEmpty', true);
         $sanitizer->set('HTML.DefinitionID', 'html5-definitions');
 
-        $cacheDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'purifier';
-        if (!is_dir($cacheDirectory)) {
-            mkdir($cacheDirectory, 0777, true);
+        $cacheDirectory = $this->getPurifierCacheDirectory();
+        if ($cacheDirectory === null) {
+            $sanitizer->set('Cache.DefinitionImpl', null);
+        } else {
+            $sanitizer->set('Cache.SerializerPath', $cacheDirectory);
         }
 
-        $sanitizer->set('Cache.SerializerPath', $cacheDirectory);
-
         return $sanitizer;
+    }
+
+    /**
+     * Writable purifier cache directory for the current OS user, or null when none is available.
+     *
+     * @return null|string
+     */
+    private function getPurifierCacheDirectory() {
+        $user = function_exists('posix_geteuid') ? (string) posix_geteuid() : preg_replace('/[^A-Za-z0-9_\-]/', '', (string) get_current_user());
+        $cacheDirectory = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'purifier-' . $user;
+        if (!is_dir($cacheDirectory)) {
+            @mkdir($cacheDirectory, 0700, true);
+        }
+
+        return is_dir($cacheDirectory) && is_writable($cacheDirectory) ? $cacheDirectory : null;
     }
 
     /**
