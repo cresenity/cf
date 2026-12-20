@@ -12,7 +12,6 @@
 
 | Command | Description |
 |---------|-----------|
-| `phpcf asset:install` | Install assets into the public folder |
 | `phpcf asset:google-fonts:fetch` | Download Google Fonts |
 
 ### Queue
