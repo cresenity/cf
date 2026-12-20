@@ -618,6 +618,9 @@ class CEvent_Dispatcher implements CEvent_DispatcherInterface {
             $data = array_values($job->data);
 
             $job->afterCommit = property_exists($listener, 'afterCommit') ? $listener->afterCommit : null;
+            if ($listener instanceof CQueue_Contract_ShouldQueueAfterCommitInterface && $job->afterCommit !== false) {
+                $job->afterCommit = true;
+            }
             $job->backoff = method_exists($listener, 'backoff') ? $listener->backoff(...$data) : ($listener->backoff ?? null);
             $job->maxExceptions = $listener->maxExceptions ?? null;
             $job->retryUntil = method_exists($listener, 'retryUntil') ? $listener->retryUntil(...$data) : null;
