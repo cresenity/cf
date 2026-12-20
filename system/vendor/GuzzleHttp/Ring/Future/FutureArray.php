@@ -11,7 +11,7 @@ class FutureArray implements FutureArrayInterface
         BaseFutureTrait::__construct as private baseFutureConstruct;
     }
 
-    public function __construct(\React\Promise\PromiseInterface $promise, callable $wait = null, callable $cancel = null)
+    public function __construct(\React\Promise\PromiseInterface $promise, ?callable $wait = null, ?callable $cancel = null)
     {
         $this->baseFutureConstruct($promise, $wait, $cancel);
         // let __get() lazily create it, same as before $_value was declared
