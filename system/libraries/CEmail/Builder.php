@@ -25,6 +25,16 @@ class CEmail_Builder {
         $this->registerComponent(CEmail_Builder_Component_BodyComponent_Group::class);
         $this->registerComponent(CEmail_Builder_Component_BodyComponent_Spacer::class);
         $this->registerComponent(CEmail_Builder_Component_BodyComponent_Wrapper::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_Table::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_Hero::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_Navbar::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_NavbarLink::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_Carousel::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_CarouselImage::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_Accordion::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_AccordionElement::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_AccordionTitle::class);
+        $this->registerComponent(CEmail_Builder_Component_BodyComponent_AccordionText::class);
         $this->registerComponent(CEmail_Builder_Component_HeadComponent_Head::class);
         $this->registerComponent(CEmail_Builder_Component_HeadComponent_Attributes::class);
         $this->registerComponent(CEmail_Builder_Component_HeadComponent_Style::class);
@@ -32,6 +42,7 @@ class CEmail_Builder {
         $this->registerComponent(CEmail_Builder_Component_HeadComponent_Preview::class);
         $this->registerComponent(CEmail_Builder_Component_HeadComponent_Font::class);
         $this->registerComponent(CEmail_Builder_Component_HeadComponent_Breakpoint::class);
+        $this->registerComponent(CEmail_Builder_Component_HeadComponent_HtmlAttributes::class);
     }
 
     public function registerComponent($componentClass) {

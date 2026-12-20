@@ -129,6 +129,21 @@ class CEmail_Builder_Helper {
         return ($negation ? $startMsoNegationConditionalTag : $startMsoConditionalTag) . $content . ($negation ? $endNegationConditionalTag : $endConditionalTag);
     }
 
+    /**
+     * Breakpoint dikurangi 1px untuk media query max-width.
+     *
+     * @param string $breakpoint
+     *
+     * @return string
+     */
+    public static function makeLowerBreakpoint($breakpoint) {
+        if (preg_match('/[0-9]+/', (string) $breakpoint, $matches)) {
+            return ((int) $matches[0] - 1) . 'px';
+        }
+
+        return $breakpoint;
+    }
+
     public static function shorthandParser($cssValue, $direction) {
         $splittedCssValue = explode(' ', $cssValue);
         $directions = [];

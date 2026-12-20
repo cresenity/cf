@@ -193,4 +193,108 @@ trait CEmail_Builder_Trait_NodeTrait {
     public function addBreakpoint($width) {
         return $this->addNode('c-breakpoint')->setAttr('width', $width);
     }
+
+    /**
+     * Tabel data; isi baris lewat add('<tr>...</tr>').
+     *
+     * @return \CEmail_Builder_Node
+     */
+    public function addTable() {
+        return $this->addNode('c-table');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addHero() {
+        return $this->addNode('c-hero');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addNavbar() {
+        return $this->addNode('c-navbar');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addNavbarLink() {
+        return $this->addNode('c-navbar-link');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addCarousel() {
+        return $this->addNode('c-carousel');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addCarouselImage() {
+        return $this->addNode('c-carousel-image');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addAccordion() {
+        return $this->addNode('c-accordion');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addAccordionElement() {
+        return $this->addNode('c-accordion-element');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addAccordionTitle() {
+        return $this->addNode('c-accordion-title');
+    }
+
+    /**
+     * @return \CEmail_Builder_Node
+     */
+    public function addAccordionText() {
+        return $this->addNode('c-accordion-text');
+    }
+
+    /**
+     * Atribut HTML per selector CSS (anak dari addHead()).
+     *
+     * @return \CEmail_Builder_Node
+     */
+    public function addHtmlAttributes() {
+        return $this->addNode('c-html-attributes');
+    }
+
+    /**
+     * Selector CSS di dalam addHtmlAttributes().
+     *
+     * @param string $path
+     *
+     * @return \CEmail_Builder_Node
+     */
+    public function addSelector($path) {
+        return $this->addNode('c-selector')->setAttr('path', $path);
+    }
+
+    /**
+     * Atribut yang dipasang ke elemen hasil addSelector().
+     *
+     * @param string $name
+     * @param string $value
+     *
+     * @return \CEmail_Builder_Node
+     */
+    public function addHtmlAttribute($name, $value = '') {
+        return $this->addNode('c-html-attribute')->setAttr('name', $name)->add((string) $value);
+    }
 }
