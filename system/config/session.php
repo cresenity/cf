@@ -2,6 +2,12 @@
 
 defined('SYSPATH') or die('No direct access allowed.');
 
+/*
+ * Nama kunci upstream juga diterima dan menang bila diisi: lifetime (menit) untuk expiration (detik),
+ * encrypt, cookie, http_only, lottery, serta files/connection/store untuk storage. Kunci lama di bawah
+ * (expiration, encryption, name, httponly, gc_probability, storage) dideprekasi; validate dan regenerate
+ * tidak dibaca sama sekali.
+ */
 return [
     /**
      * Session driver name. This option controls the default session "driver" that will be used on

@@ -67,7 +67,7 @@ trait CApp_Concern_VariablesTrait {
 
         $variables['base_url'] = curl::base();
         $variables['baseUrl'] = curl::base();
-        $variables['sessionName'] = CF::config('session.name');
+        $variables['sessionName'] = carr::get(CSession::manager()->getSessionConfig(), 'name');
         $variables['label_confirm'] = c::__('Are you sure ?');
         $variables['labelConfirm'] = c::__('Are you sure ?');
         $variables['label_ok'] = c::__('OK');

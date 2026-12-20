@@ -1,5 +1,8 @@
 <?php
 
+/**
+ * @deprecated 1.9 internal driver factory; register custom drivers with CSession::manager()->extend()
+ */
 class CSession_Factory {
     /**
      * @var CSession_Factory
@@ -11,6 +14,9 @@ class CSession_Factory {
      */
     private $config;
 
+    /**
+     * @var array
+     */
     private $customCreators = [];
 
     /**
@@ -25,7 +31,21 @@ class CSession_Factory {
     }
 
     private function __construct() {
-        $this->config = CConfig::instance('session')->all();
+        $this->config = CSession::manager()->getSessionConfig();
+    }
+
+    /**
+     * Register a custom driver creator.
+     *
+     * @param string   $driver
+     * @param \Closure $callback
+     *
+     * @return $this
+     */
+    public function extend($driver, Closure $callback) {
+        $this->customCreators[$driver] = $callback;
+
+        return $this;
     }
 
     /**
@@ -160,7 +180,7 @@ class CSession_Factory {
         // if it does not we will check for a creator method for the driver. Custom creator
         // callbacks allow developers to build their own "drivers" easily using Closures.
         if (isset($this->customCreators[$driver])) {
-            // return $this->callCustomCreator($driver);
+            return call_user_func($this->customCreators[$driver], CSession::manager()->getSessionConfig(), $driver);
         } else {
             $method = 'create' . cstr::studly($driver) . 'Driver';
             if (method_exists($this, $method)) {
