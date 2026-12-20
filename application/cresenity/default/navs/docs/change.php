@@ -41,4 +41,14 @@ return [
         'label' => c::__('CF 1.8'),
         'uri' => 'docs/change/1-8',
     ],
+    [
+        'name' => 'change.1-9',
+        'label' => c::__('CF 1.9'),
+        'uri' => 'docs/change/1-9',
+    ],
+    [
+        'name' => 'change.2-0',
+        'label' => c::__('CF 2.0'),
+        'uri' => 'docs/change/2-0',
+    ],
 ];

@@ -45,8 +45,8 @@ if (!defined('IN_PRODUCTION')) {
 //try to load data domain
 
 //end of constant from index
-define('CF_VERSION', '1.9');
-define('CF_CODENAME', 'CF1.9');
+define('CF_VERSION', '2.0');
+define('CF_CODENAME', 'CF2.0');
 define('CF_START', microtime(true));
 
 // Test of CF is running in Windows
