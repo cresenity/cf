@@ -32,7 +32,7 @@ class UjiEmail_RecordingSmtpDriver extends CEmail_Driver_SmtpDriver {
         return $this->smtpConnection;
     }
 
-    protected function smtpSend($data, $expecting, $returnNumber = false) {
+    protected function smtpSend($data, $expecting, $returnNumber = false, $sensitive = false) {
         $this->commands[] = $data;
         if ($this->rejectLogin && $data === 'AUTH LOGIN') {
             throw new CEmail_Exception_SmtpCommandFailureException('504 unrecognized');
