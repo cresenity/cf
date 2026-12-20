@@ -100,7 +100,7 @@ class CReport_Jasper_Element_TextField extends CReport_Jasper_Element {
         }
         $printWhenExpression = '';
         if ($data->reportElement->printWhenExpression) {
-            $printWhenExpression = $report->getExpression($data->reportElement->printWhenExpression, $rowData);
+            $printWhenExpression = $report->isExpressionTrue($data->reportElement->printWhenExpression, $rowData) ? 'true' : 'false';
         }
 
         if ($data->textFieldExpression == 'new java.util.Date()') {

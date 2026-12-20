@@ -10,8 +10,8 @@ class CReport_Jasper_Element_Subreport extends CReport_Jasper_Element {
         $print_expression_result = false;
         $printWhenExpression = (string) $this->xmlElement->reportElement->printWhenExpression;
         if ($printWhenExpression != '') {
-            $printWhenExpression = $report->getExpression($printWhenExpression, $row);
-            eval('if(' . $printWhenExpression . '){$print_expression_result=true;}');
+            $print_expression_result = $report->isExpressionTrue($printWhenExpression, $row);
+            $printWhenExpression = $print_expression_result ? 'true' : 'false';
         } else {
             $print_expression_result = true;
         }

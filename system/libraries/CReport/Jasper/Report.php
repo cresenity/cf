@@ -385,15 +385,52 @@ class CReport_Jasper_Report {
     }
 
     public function evaluateExpression(string $expression, ?CReport_Jasper_Report_DataRow $row = null) {
-        $printExpressionResult = true;
-        if ($expression != '') {
-            $expression = $this->getExpression($expression, $row);
+        return $this->isExpressionTrue($expression, $row);
+    }
 
-            //echo    'if('.$printWhenExpression.'){$print_expression_result=true;}';
-            eval('if(' . $expression . '){$printExpressionResult=true;}');
+    /**
+     * Evaluate a printWhen/condition expression; $F{}, $V{} and $P{} values are passed as data, never as code.
+     *
+     * @param string                             $expression
+     * @param null|CReport_Jasper_Report_DataRow $row
+     * @param null|mixed                         $element
+     *
+     * @return bool
+     */
+    public function isExpressionTrue($expression, ?CReport_Jasper_Report_DataRow $row = null, $element = null) {
+        $expression = (string) $expression;
+        if (trim($expression) === '') {
+            return true;
         }
+        $values = [];
+        $code = preg_replace_callback('/([\'"]?)\$([PVF])\{([^}]*)\}((?:\.\w+\(\w*\))?)\1/', function ($matches) use (&$values, $row, $element) {
+            $token = '$' . $matches[2] . '{' . $matches[3] . '}' . $matches[4];
+            if ($matches[2] === 'P') {
+                $value = $this->parameterCollection->getValue($matches[3]);
+            } elseif ($matches[2] === 'V') {
+                $value = $this->getValOfVariable($matches[3], $token, null, $element);
+            } else {
+                $value = $row ? $this->getValOfField($matches[3], $row, $token) : null;
+            }
+            $values[] = $value;
 
-        return $printExpressionResult;
+            return '$__creportValues[' . (count($values) - 1) . ']';
+        }, $expression);
+
+        return $this->evaluateExpressionCode($code, $values);
+    }
+
+    /**
+     * @param string $__creportCode
+     * @param array  $__creportValues
+     *
+     * @return bool
+     */
+    protected function evaluateExpressionCode($__creportCode, array $__creportValues) {
+        $__creportResult = false;
+        eval('if(' . $__creportCode . '){$__creportResult=true;}');
+
+        return $__creportResult;
     }
 
     public function evaluateCondition($condition) {
@@ -742,10 +779,7 @@ class CReport_Jasper_Report {
                 foreach ($style->conditionalStyle as $styleNew) {
                     $expression = $styleNew->conditionExpression;
                     //echo $expression;
-                    $resultExpression = false;
-                    $expression = $this->getExpression($expression, $rowData);
-                    //echo 'if(' . $expression . '){$resultExpression=true;}<br/>';
-                    eval('if(' . $expression . '){$resultExpression=true;}');
+                    $resultExpression = $this->isExpressionTrue($expression, $rowData);
                     //echo $resultExpression."<br/>";
                     if ($resultExpression) {
                         //get definition style condicional
