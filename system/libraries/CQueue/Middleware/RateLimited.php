@@ -23,6 +23,13 @@ class CQueue_Middleware_RateLimited {
     protected $limiterName;
 
     /**
+     * Fixed number of seconds to release a limited job for; null uses the limiter's remaining time.
+     *
+     * @var null|int
+     */
+    protected $releaseAfter;
+
+    /**
      * Create a new middleware instance.
      *
      * @param string $limiterName
@@ -80,7 +87,7 @@ class CQueue_Middleware_RateLimited {
         foreach ($limits as $limit) {
             if ($this->limiter->tooManyAttempts($limit->key, $limit->maxAttempts)) {
                 return $this->shouldRelease
-                        ? $job->release($this->getTimeUntilNextRetry($limit->key))
+                        ? $job->release($this->releaseDelay($limit->key))
                         : false;
             }
 
@@ -99,6 +106,30 @@ class CQueue_Middleware_RateLimited {
         $this->shouldRelease = false;
 
         return $this;
+    }
+
+    /**
+     * Release a limited job back to the queue after a fixed number of seconds.
+     *
+     * @param int $releaseAfter
+     *
+     * @return $this
+     */
+    public function releaseAfter($releaseAfter) {
+        $this->releaseAfter = $releaseAfter;
+
+        return $this;
+    }
+
+    /**
+     * Get the release delay for a limited job.
+     *
+     * @param string $key
+     *
+     * @return int
+     */
+    protected function releaseDelay($key) {
+        return $this->releaseAfter !== null ? $this->releaseAfter : $this->getTimeUntilNextRetry($key);
     }
 
     /**
@@ -121,6 +152,7 @@ class CQueue_Middleware_RateLimited {
         return [
             'limiterName',
             'shouldRelease',
+            'releaseAfter',
         ];
     }
 

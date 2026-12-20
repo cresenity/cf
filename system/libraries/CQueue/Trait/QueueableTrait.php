@@ -276,4 +276,39 @@ trait CQueue_Trait_QueueableTrait {
             $callback($e);
         });
     }
+
+    /**
+     * Assert that the job has the given chain of jobs attached (class names or job instances).
+     *
+     * @param array $expectedChain
+     *
+     * @return void
+     */
+    public function assertHasChain($expectedChain) {
+        \PHPUnit\Framework\Assert::assertTrue(c::collect($expectedChain)->isNotEmpty(), 'The expected chain can not be empty.');
+
+        if (c::collect($expectedChain)->contains(function ($job) {
+            return is_object($job);
+        })) {
+            $expectedChain = c::collect($expectedChain)->map(function ($job) {
+                return $this->serializeJob($job);
+            })->all();
+            $chain = $this->chained;
+        } else {
+            $chain = c::collect($this->chained)->map(function ($job) {
+                return get_class(unserialize($job));
+            })->all();
+        }
+
+        \PHPUnit\Framework\Assert::assertTrue($expectedChain === $chain, 'The job does not have the expected chain.');
+    }
+
+    /**
+     * Assert that the job has no remaining chained jobs.
+     *
+     * @return void
+     */
+    public function assertDoesntHaveChain() {
+        \PHPUnit\Framework\Assert::assertEmpty($this->chained, 'The job has chained jobs.');
+    }
 }
