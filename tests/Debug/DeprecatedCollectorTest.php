@@ -299,6 +299,8 @@ class DeprecatedCollectorTest extends TestCase {
     }
 
     public function testFileFallbackWritesOneJsonLinePerEntryUnderTempCollectorDeprecated() {
+        // collector asli memakai cache asli; tanpa ini run kedua dalam sejam ter-throttle
+        CConfig::repository()->set('collector.deprecatedThrottle', 0);
         $real = new CDebug_Collector_Deprecated();
         $path = DOCROOT . 'temp' . DS . 'collector' . DS . 'deprecated' . DS . date('Ymd') . '.txt';
         $before = is_file($path) ? count(file($path)) : 0;
