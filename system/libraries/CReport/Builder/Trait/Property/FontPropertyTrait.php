@@ -2,7 +2,7 @@
 
 trait CReport_Builder_Trait_Property_FontPropertyTrait {
     /**
-     * @var CReport_Builder_Object_Font
+     * @var null|CReport_Builder_Object_Font
      */
     protected $font;
 
@@ -10,6 +10,19 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return CReport_Builder_Object_Font
      */
     public function getFont() {
+        return $this->font;
+    }
+
+    /**
+     * Returns the element font, creating a default one when none is set.
+     *
+     * @return CReport_Builder_Object_Font
+     */
+    protected function ensureFont() {
+        if ($this->font === null) {
+            $this->font = new CReport_Builder_Object_Font();
+        }
+
         return $this->font;
     }
 
@@ -30,7 +43,7 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return $this
      */
     public function setFontName($fontName) {
-        $this->font->setFontName($fontName);
+        $this->ensureFont()->setFontName($fontName);
 
         return $this;
     }
@@ -41,7 +54,7 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return $this
      */
     public function setFontSize($fontSize) {
-        $this->font->setFontSize($fontSize);
+        $this->ensureFont()->setFontSize($fontSize);
 
         return $this;
     }
@@ -52,7 +65,7 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return $this
      */
     public function setFontBold(bool $isBold = true) {
-        $this->font->setBold($isBold);
+        $this->ensureFont()->setBold($isBold);
 
         return $this;
     }
@@ -63,7 +76,7 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return $this
      */
     public function setFontItalic(bool $isItalic = true) {
-        $this->font->setItalic($isItalic);
+        $this->ensureFont()->setItalic($isItalic);
 
         return $this;
     }
@@ -74,7 +87,7 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return $this
      */
     public function setFontUnderline(bool $isUnderline = true) {
-        $this->font->setUnderline($isUnderline);
+        $this->ensureFont()->setUnderline($isUnderline);
 
         return $this;
     }
@@ -85,50 +98,50 @@ trait CReport_Builder_Trait_Property_FontPropertyTrait {
      * @return $this
      */
     public function setFontStrikeThrough(bool $isStrikeThrough = true) {
-        $this->font->setStrikeThrough($isStrikeThrough);
+        $this->ensureFont()->setStrikeThrough($isStrikeThrough);
 
         return $this;
     }
 
     /**
-     * @return string
+     * @return null|string
      */
     public function getFontName() {
-        return $this->font->getFontName();
+        return $this->font === null ? null : $this->font->getFontName();
     }
 
     /**
-     * @return float
+     * @return null|float
      */
     public function getFontSize() {
-        return $this->font->getFontSize();
+        return $this->font === null ? null : $this->font->getFontSize();
     }
 
     /**
-     * @return bool
+     * @return null|bool
      */
     public function fontIsBold() {
-        return $this->font->isBold();
+        return $this->font === null ? null : $this->font->isBold();
     }
 
     /**
-     * @return bool
+     * @return null|bool
      */
     public function fontIsItalic() {
-        return $this->font->isItalic();
+        return $this->font === null ? null : $this->font->isItalic();
     }
 
     /**
-     * @return bool
+     * @return null|bool
      */
     public function fontIsUnderline() {
-        return $this->font->isUnderline();
+        return $this->font === null ? null : $this->font->isUnderline();
     }
 
     /**
-     * @return bool
+     * @return null|bool
      */
     public function fontIsStrikeThrough() {
-        return $this->font->isStrikeThrough();
+        return $this->font === null ? null : $this->font->isStrikeThrough();
     }
 }
