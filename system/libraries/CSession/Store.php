@@ -50,6 +50,11 @@ class CSession_Store implements CSession_Contract_SessionInterface {
     protected $serialization = 'php';
 
     /**
+     * @var null|CCache_Repository
+     */
+    protected $cacheRepository;
+
+    /**
      * Create a new session instance.
      *
      * @param string                   $name
@@ -808,5 +813,18 @@ class CSession_Store implements CSession_Contract_SessionInterface {
 
     public function updateTotalHits() {
         $this->increment('_total_hit');
+    }
+
+    /**
+     * Cache repository whose items live in this session.
+     *
+     * @return CCache_Repository
+     */
+    public function cache() {
+        if ($this->cacheRepository === null) {
+            $this->cacheRepository = new CCache_Repository(new CCache_Driver_SessionDriver(['session' => $this]));
+        }
+
+        return $this->cacheRepository;
     }
 }

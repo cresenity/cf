@@ -179,6 +179,20 @@ class CCache_Manager implements CCache_Contract_FactoryInterface {
     }
 
     /**
+     * Create a cache store backed by the current session.
+     *
+     * @param array $config
+     *
+     * @return \CCache_Repository
+     */
+    protected function createSessionDriver(array $config) {
+        return $this->repository(new CCache_Driver_SessionDriver([
+            'session' => c::session(),
+            'key' => carr::get($config, 'key', '_cache'),
+        ]));
+    }
+
+    /**
      * Create an instance of the Redis cache driver.
      *
      * @param array $config

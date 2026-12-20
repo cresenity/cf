@@ -140,6 +140,33 @@ class CSession_Factory {
     }
 
     /**
+     * Create an instance of the APC session driver.
+     *
+     * @return CSession_Handler_CacheBasedSessionHandler
+     */
+    public function createApcDriver() {
+        return $this->createCacheHandler('apc');
+    }
+
+    /**
+     * Create an instance of the Memcached session driver.
+     *
+     * @return CSession_Handler_CacheBasedSessionHandler
+     */
+    public function createMemcachedDriver() {
+        return $this->createCacheHandler('memcached');
+    }
+
+    /**
+     * Create an instance of the DynamoDB session driver.
+     *
+     * @return CSession_Handler_CacheBasedSessionHandler
+     */
+    public function createDynamodbDriver() {
+        return $this->createCacheHandler('dynamodb');
+    }
+
+    /**
      * Create an instance of a cache driven driver.
      *
      * @param string $driver
