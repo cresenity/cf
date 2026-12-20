@@ -57,15 +57,18 @@ class ElementTranslationTest extends TestCase {
         $this->assertTranslatedOnce($table->html());
     }
 
-    public function testTabLabelIsCurrentlyRenderedUntranslated() {
-        // Perilaku saat ini (dikunci dan dilaporkan): view TabList memakai getLabel() (label mentah),
-        // bukan getTranslationLabel(), jadi label tab tidak pernah diterjemahkan saat render.
+    public function testTabLabelIsRenderedTranslatedOnce() {
         $tabs = (new CElement_Element_Div('tr_tab_root'))->addTabList('tr_tabs');
-        $tab = $tabs->addTab()->setLabel('ElemSource');
+        $tabs->addTab()->setLabel('ElemSource');
+
+        $this->assertTranslatedOnce($tabs->html());
+    }
+
+    public function testTabLabelWithoutLangStaysRaw() {
+        $tabs = (new CElement_Element_Div('tr_tab_raw_root'))->addTabList('tr_tabs_raw');
+        $tabs->addTab()->setLabel('ElemSource', false);
         $html = $tabs->html();
 
-        $this->assertSame('ElemSource', $tab->getLabel());
-        $this->assertSame('ElemOnce', $tab->getTranslationLabel());
         $this->assertStringContainsString('ElemSource', $html);
         $this->assertStringNotContainsString('ElemOnce', $html);
     }
@@ -85,9 +88,19 @@ class ElementTranslationTest extends TestCase {
             ->setKeyField('id')->setSearchField('name')->setFormat('{name}');
         $html = $control->html();
 
-        $this->assertStringContainsString('<select', $html);
-        $this->assertStringContainsString('name="tr_select_search"', $html);
-        // Perilaku saat ini (dikunci dan dilaporkan): tanda kutip nyasar di akhir tag <select>.
-        $this->assertMatchesRegularExpression('/<select[^>]*id="tr_select_search"[^>]*"\s*>/', $html);
+        $this->assertMatchesRegularExpression('/<select[^>]*name="tr_select_search"[^>]*>/', $html);
+        $this->assertDoesNotMatchRegularExpression('/<select[^>]*"\s*"\s*>/', $html, 'tanpa tanda kutip nyasar');
+    }
+
+    public function testSelectSearchFromCollectionRendersSelectedRowWithoutDatabase() {
+        $control = new CElement_FormInput_SelectSearch('tr_select_search_value');
+        $control->setDataFromCollection(c::collect([['id' => 1, 'name' => 'Satu'], ['id' => 2, 'name' => 'Dua']]))
+            ->setKeyField('id')->setSearchField('name')->setFormat('{name}');
+        $control->setValue('2');
+        $html = $control->html();
+
+        $this->assertMatchesRegularExpression('/<option[^>]*value="2"[^>]*>/', $html);
+        $this->assertStringContainsString('Dua', $html);
+        $this->assertStringNotContainsString('value="1"', $html);
     }
 }

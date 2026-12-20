@@ -509,7 +509,6 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
             $values = carr::wrap($value);
 
             $result = c::collect($values)->map(function ($value) {
-                $db = c::db();
                 if (count($this->prependData) > 0) {
                     $resultFromPrepend = c::collect($this->prependData)->where($this->keyField, '=', $value)->first();
                     if ($resultFromPrepend != null) {
@@ -533,6 +532,14 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
 
                     return $model;
                 }
+                if ($this->dataProvider instanceof CManager_DataProvider_CollectionDataProvider) {
+                    $keyField = $this->keyField;
+
+                    return $this->dataProvider->toEnumerable()->first(function ($row) use ($keyField, $value) {
+                        return $value === null || (string) c::get($row, $keyField) === (string) $value;
+                    });
+                }
+                $db = c::db();
                 $q = 'select * from (' . $this->query() . ') as a limit 1';
 
                 if ($value !== null) {
@@ -604,7 +611,7 @@ class CElement_FormInput_SelectSearch extends CElement_FormInput {
             }
         }
         $selectedRows = $this->getSelectedRow();
-        $html->appendln('<select class="' . $classes . '" name="' . $this->name . '" id="' . $this->id . '" ' . $disabled . $custom_css . $multiple . $additionAttribute . '">');
+        $html->appendln('<select class="' . $classes . '" name="' . $this->name . '" id="' . $this->id . '" ' . $disabled . $custom_css . $multiple . $additionAttribute . '>');
 
         if ($selectedRows) {
             foreach ($selectedRows as $index => $selectedRow) {
