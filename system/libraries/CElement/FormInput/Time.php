@@ -79,7 +79,7 @@ class CElement_FormInput_Time extends CElement_FormInput {
         }
 
         $html->appendln('<div class="bootstrap-timepicker">');
-        $html->appendln('<input type="text" name="' . $this->name . '" id="' . $this->id . '" class="input-unstyled ' . $classes . '" value="' . $this->value . '"' . $disabled . $custom_css . $addition_attribute . $placeholder . '>')->br();
+        $html->appendln('<input type="text" name="' . $this->name . '" id="' . $this->id . '" class="input-unstyled ' . $classes . '" value="' . htmlspecialchars((string) $this->value, ENT_QUOTES, 'UTF-8', false) . '"' . $disabled . $custom_css . $addition_attribute . $placeholder . '>')->br();
         $html->appendln('</div>');
 
         return $html->text();
@@ -96,7 +96,7 @@ class CElement_FormInput_Time extends CElement_FormInput {
 
         $js->appendln("$('#" . $this->id . "').timepicker({");
         if (strlen($this->value) > 0) {
-            $js->appendln("	defaultTime: '" . $this->value . "',");
+            $js->appendln('	defaultTime: ' . json_encode((string) $this->value, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ',');
         } else {
             $js->appendln("	defaultTime: 'false',");
         }

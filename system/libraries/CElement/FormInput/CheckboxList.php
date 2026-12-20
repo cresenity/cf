@@ -16,13 +16,17 @@ class CElement_FormInput_CheckboxList extends CElement_FormInput {
     }
 
     /**
+     * Builds one checkbox per list item; items whose keys are in the value are checked.
+     *
      * @return void
      */
     protected function build() {
         parent::build();
+        $checkedKeys = array_map('strval', (array) $this->value);
         foreach ($this->list as $key => $value) {
             $controlName = $this->name ?: $this->id;
-            $this->addCheckboxControl()->setName($controlName . '[' . $key . ']')->setValue(1)->setLabel($value);
+            $this->addCheckboxControl()->setName($controlName . '[' . $key . ']')->setValue(1)->setLabel($value)
+                ->setChecked(in_array((string) $key, $checkedKeys, true));
         }
     }
 }
