@@ -122,7 +122,7 @@ class CEmail_Builder_Helper {
 
     public static function msoConditionalTag($content, $negation = false) {
         $startMsoConditionalTag = '<!--[if mso]>';
-        $startMsoNegationConditionalTag = '<!--[if !mso><!-->';
+        $startMsoNegationConditionalTag = '<!--[if !mso]><!-->';
         $endConditionalTag = '<![endif]-->';
         $endNegationConditionalTag = '<!--<![endif]-->';
 
