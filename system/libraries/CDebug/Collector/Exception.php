@@ -97,6 +97,20 @@ class CDebug_Collector_Exception extends CDebug_CollectorAbstract {
      * @return bool true kalau permintaannya berhasil dikirim (bukan berhasil diproses devcloud)
      */
     protected function pushToDevcloud($data, $url) {
+        return $this->sendPushRequest($data, $url);
+    }
+
+    /**
+     * Kirim POST JSON ke devcloud; tanpa $responseTimeout langsung tutup tanpa membaca respons.
+     *
+     * @param array      $data
+     * @param string     $url
+     * @param null|float $responseTimeout detik menunggu status respons; null = tidak menunggu
+     * @param float      $connectTimeout
+     *
+     * @return bool terkirim (tanpa $responseTimeout) atau dijawab 2xx
+     */
+    protected function sendPushRequest($data, $url, $responseTimeout = null, $connectTimeout = 0.3) {
         $key = CF::config('devcloud.phpExceptionCollector.key');
         if (!$key) {
             return false;
@@ -120,7 +134,7 @@ class CDebug_Collector_Exception extends CDebug_CollectorAbstract {
         }
 
         $remote = ($scheme === 'https' ? 'ssl://' : '') . $host;
-        $fp = @fsockopen($remote, $port, $errno, $errstr, 0.3);
+        $fp = @fsockopen($remote, $port, $errno, $errstr, $connectTimeout);
         if ($fp === false) {
             return false;
         }
@@ -134,9 +148,26 @@ class CDebug_Collector_Exception extends CDebug_CollectorAbstract {
             . $body;
 
         $sent = @fwrite($fp, $request);
+        if ($sent === false || $responseTimeout === null) {
+            fclose($fp);
+
+            return $sent !== false;
+        }
+        $seconds = (int) floor($responseTimeout);
+        stream_set_timeout($fp, $seconds, (int) (($responseTimeout - $seconds) * 1000000));
+        $statusLine = (string) @fgets($fp, 128);
         fclose($fp);
 
-        return $sent !== false;
+        return static::isSuccessfulStatusLine($statusLine);
+    }
+
+    /**
+     * @param string $statusLine baris pertama respons HTTP
+     *
+     * @return bool
+     */
+    protected static function isSuccessfulStatusLine($statusLine) {
+        return (bool) preg_match('#^HTTP/\S+\s+2\d\d\b#', (string) $statusLine);
     }
 
     /**
