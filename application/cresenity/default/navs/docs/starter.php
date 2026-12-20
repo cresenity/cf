@@ -12,6 +12,11 @@ return [
         'uri' => 'docs/starter/configuration',
     ],
     [
+        'name' => 'starter.session',
+        'label' => c::__('Session'),
+        'uri' => 'docs/starter/session',
+    ],
+    [
         'name' => 'starter.directory',
         'label' => c::__('Directory Structure'),
         'uri' => 'docs/starter/directory',
