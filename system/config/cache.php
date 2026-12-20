@@ -46,6 +46,10 @@ return [
             'driver' => 'redis',
             'connection' => 'cache',
         ],
+        'session' => [
+            'driver' => 'session',
+            'key' => '_cache',
+        ],
         'dynamodb' => [
             'driver' => 'dynamodb',
             'key' => c::env('AWS_ACCESS_KEY_ID'),

@@ -8,12 +8,13 @@ Every web request starts a session by default. Configure it in `default/config/s
 
 | Key | Default | Meaning |
 |---|---|---|
-| `driver` | `file` | `file`, `cookie`, `database`, `redis`, `array`, or a custom driver. PHP `null` (not the string) disables the session. |
+| `driver` | `file` | `file`, `cookie`, `database`, `redis`, `apc`, `memcached`, `dynamodb`, `array`, or a custom driver. PHP `null` (not the string) disables the session. |
 | `lifetime` | `120` | Minutes a session stays valid. |
 | `expire_on_close` | `false` | End the session when the browser closes. |
 | `encrypt` | `false` | Encrypt the payload. The `cookie` driver always encrypts. |
 | `files` | `temp/session` | Folder for the `file` driver. |
 | `connection` | | Database or Redis connection for those drivers. |
+| `store` | | Cache store for `apc`, `memcached` and `dynamodb` (defaults to the store named like the driver). |
 | `table` | `session` | Table for the `database` driver. |
 | `cookie` | `cfsession` | Session cookie name. |
 | `path`, `domain` | `/`, `null` | Cookie path and domain. |
@@ -25,6 +26,20 @@ Every web request starts a session by default. Configure it in `default/config/s
 | `stateless_paths` | `[]` | Paths served without a session, see below. |
 
 Older key names still work: `expiration` (seconds, instead of `lifetime` in minutes), `encryption`, `name`, `httponly`, `gc_probability` and `storage`. When both are set, the newer name wins.
+
+For the `database` driver, `phpcf session:table` prints the table SQL; add `--run` to create it.
+
+---
+
+### Session Cache
+
+`$session->cache()` (or `c::cache()->store('session')`) is a cache repository stored inside the user's session, for values that belong to one visitor and should disappear with the session:
+
+```php
+$rates = c::session()->cache()->remember('rates', 300, function () {
+    return fetchRates();
+});
+```
 
 ---
 

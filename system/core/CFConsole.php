@@ -55,6 +55,7 @@ class CFConsole {
         CConsole_Command_Queue_ForgetFailedCommand::class,
         CConsole_Command_Queue_FlushFailedCommand::class,
         CConsole_Command_Queue_PruneFailedJobsCommand::class,
+        CConsole_Command_Session_TableCommand::class,
         CConsole_Command_Translation_Check::class,
         CConsole_Command_Email_CheckCommand::class,
         CConsole_Command_DevSuite_DevSuiteInstallCommand::class,
