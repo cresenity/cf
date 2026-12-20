@@ -164,17 +164,16 @@ class ElementFormInputTest extends TestCase {
         $this->assertStringContainsString('datepicker', $input->getAttribute('class'));
     }
 
-    public function testDateWithDateTimeObjectCurrentlyFailsToRender() {
-        // Bug terkunci: Date tidak mengubah DateTimeInterface jadi string seperti DateTime/DateRange.
-        $control = new CElement_FormInput_Date('f_date_obj');
-        $control->setValue(new DateTime('2026-12-20 10:00:00'));
+    public function testDateAcceptsDateTimeObject() {
+        $fromObject = new CElement_FormInput_Date('f_date_obj');
+        $fromObject->setValue(new DateTime('2026-12-20 10:00:00'));
+        $fromString = new CElement_FormInput_Date('f_date_str');
+        $fromString->setValue('2026-12-20');
 
-        try {
-            $control->html();
-            $this->fail('html() diharapkan masih gagal untuk objek DateTime');
-        } catch (Throwable $e) {
-            $this->assertStringContainsString('strlen()', $e->getMessage());
-        }
+        $this->assertSame(
+            $this->firstElement($fromString->html(), 'input')->getAttribute('value'),
+            $this->firstElement($fromObject->html(), 'input')->getAttribute('value')
+        );
     }
 
     public function testFileInputHasNameAndConfig() {

@@ -66,6 +66,21 @@ class CElement_FormInput_Date extends CElement_FormInput {
     }
 
     /**
+     * Normalizes a `DateTimeInterface` value to a `Y-m-d` string before storing it.
+     *
+     * @param mixed $val
+     *
+     * @return $this
+     */
+    public function setValue($val) {
+        if ($val instanceof DateTimeInterface) {
+            $val = $val->format('Y-m-d');
+        }
+
+        return parent::setValue($val);
+    }
+
+    /**
      * @param null|string $id
      *
      * @return static
