@@ -53,7 +53,8 @@ RewriteRule ^(application/[^/]+/default/data/(vendor|key)|data/(daemon|cron))/ -
 # hanya direktori docs dan berkas markdown, yang tidak pernah menjadi aset.
 # `tools/` ikut diblokir: itu perkakas pembangun (skrip capture, node_modules,
 # naskah, tangkapan layar aplikasi) yang tidak pernah menjadi aset yang disajikan.
-RewriteRule ^application/[^/]+/(docs|tools|default/data/docs)/ - [R=404,L]
+# `default/sessions/`: berkas sesi CApi (JSON berekstensi .php).
+RewriteRule ^application/[^/]+/(docs|tools|default/data/docs|default/sessions)/ - [R=404,L]
 RewriteRule ^application/[^/]+/default/data/.*\.md$ - [R=404,L]
 # Catatan kerja di akar framework (`docs/`, `papers/`, `notes/`) juga gitignored, tetapi
 # mesin yang membuatnya (dev, workstation) tetap menyajikannya bila tidak diblokir.
