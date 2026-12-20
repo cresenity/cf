@@ -33,7 +33,7 @@ RewriteRule .* index.php/$0 [PT,L]
 # dan TODO.md tetap tersaji 200 padahal aturannya ada. Tidak ada galat, hanya
 # aturan yang tidak pernah berlaku — jadi jangan kembali ke pola satu-aturan-
 # per-berkas, dan bila menambah sesuatu, sisipkan ke alternasi di bawah.
-RewriteRule \.(log|sql|key|pem|neon|dist|cache)(\.[0-9]+)?$ - [R=404,L]
+RewriteRule \.(log|sql|key|pem|neon|dist|cache|bak|old|orig|save|swp|lock)(\.[0-9]+)?$ - [NC,R=404,L]
 RewriteRule (^|/)(\.env|env\.php)(\..+)?$ - [R=404,L]
 
 # Kredensial: berkas service account Google berekstensi .json sehingga tidak
@@ -77,10 +77,10 @@ RewriteRule ^temp/(imgupload|imguploadlocal|fileupload|infuploadlocal|upload|imp
 RewriteRule ^(.*/)?\.((claude|git(hub)?|vscode|idea)/|(DS_Store|git.*|editorconfig|htaccess.*|php_cs.*|stylelintrc|prettierrc|eslintrc|eslintignore|php-cs-fixer\.cache|phpunit\.result\.cache)$) - [R=404,L]
 
 # Dokumen dan berkas proyek
-RewriteRule ^(.*/)?(CLAUDE|TODO|BUG|README|CHANGELOG)\.md$ - [R=404,L]
-RewriteRule ^(.*/)?(package\.json|package-lock\.json|composer\.json|composer\.lock|phpcs\.xml|phpstan\.neon|cf-manifest\.json|Thumbs\.db|_ide_helper\.php|problem\.txt)$ - [R=404,L]
+RewriteRule ^(.*/)?(CLAUDE|AGENTS|TODO|BUG|README|CHANGELOG)\.md$ - [R=404,L]
+RewriteRule ^(.*/)?(package\.json|package-lock\.json|composer\.json|composer\.lock|phpcs\.xml|phpstan\.neon|cf-manifest\.json|Thumbs\.db|_ide_helper\.php|problem\.txt|phpunit\.xml(\.dist)?|index\.php\.sample)$ - [R=404,L]
 
-# Berkas contoh, skrip, dan dump bawaan
-RewriteRule ^(.*/)?(devsuite\.php|server\.php|index\.php\.sample)$ - [R=404,L]
+# Hanya index.php di akar yang boleh dieksekusi; berkas PHP lain (devsuite, server.php, contoh plugin) 404.
+RewriteRule ^(?!index\.php(/|$)).*\.(php[0-9]?|phtml|phar|pht|phps)($|/) - [NC,R=404,L]
 RewriteRule ^(.*/)?default-capp(-chat|-oauth2|-tracker)?\.sql$ - [R=404,L]
 RewriteRule ^cf$ - [R=404,L]
