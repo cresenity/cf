@@ -282,6 +282,20 @@ class CApi_OAuth {
     }
 
     /**
+     * Terbitkan pasangan token access+refresh untuk pengguna yang identitasnya sudah dipastikan pemanggil,
+     * di luar alur grant HTTP. Dipakai mis. ganti pengguna di perangkat tepercaya setelah PIN diverifikasi.
+     *
+     * @param \League\OAuth2\Server\Entities\ClientEntityInterface $client
+     * @param int|string                                           $userIdentifier
+     * @param string[]                                             $scopes
+     *
+     * @return array
+     */
+    public function issueTokenPair($client, $userIdentifier, array $scopes = []) {
+        return $this->loader()->issueTokenPair($client, $userIdentifier, $scopes);
+    }
+
+    /**
      * @return \League\OAuth2\Server\ResourceServer
      */
     public function resourceServer() {
