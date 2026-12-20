@@ -9,6 +9,7 @@ use League\OAuth2\Server\Grant\ImplicitGrant;
 use League\OAuth2\Server\Grant\PasswordGrant;
 use League\OAuth2\Server\Grant\RefreshTokenGrant;
 use League\OAuth2\Server\Grant\ClientCredentialsGrant;
+use League\OAuth2\Server\ResponseTypes\BearerTokenResponse;
 
 class CApi_OAuth_Loader {
     protected $apiGroup;
@@ -163,6 +164,41 @@ class CApi_OAuth_Loader {
      */
     public function getAuthorizationServer() {
         return $this->authorizationServer;
+    }
+
+    /**
+     * Terbitkan pasangan access+refresh untuk pengguna yang identitasnya sudah dipastikan pemanggil (bukan lewat
+     * grant HTTP). Hasilnya identik dengan respons token login biasa: access_token, refresh_token, expires_in, token_type.
+     *
+     * @param \League\OAuth2\Server\Entities\ClientEntityInterface $client
+     * @param int|string                                           $userIdentifier
+     * @param string[]                                             $scopes
+     *
+     * @return array
+     */
+    public function issueTokenPair($client, $userIdentifier, array $scopes = []) {
+        $grant = new CApi_OAuth_Bridge_InternalIssueGrant();
+        $grant->setClientRepository($this->getBridgeClientRepository());
+        $grant->setAccessTokenRepository($this->getBridgeAccessTokenRepository());
+        $grant->setRefreshTokenRepository($this->getBridgeRefreshTokenRepository());
+        $grant->setScopeRepository($this->getBridgeScopeRepository());
+        $grant->setPrivateKey($this->makeCryptKey('private'));
+        $grant->setRefreshTokenTTL($this->oauth->refreshTokensExpireIn());
+        $grant->setDefaultScope((string) $this->oauth->defaultScope);
+
+        $scopeString = count($scopes) > 0 ? implode(' ', $scopes) : (string) $this->oauth->defaultScope;
+        $pair = $grant->issuePair($this->oauth->tokensExpireIn(), $client, (string) $userIdentifier, $scopeString);
+
+        $responseType = new BearerTokenResponse();
+        $responseType->setPrivateKey($this->makeCryptKey('private'));
+        $responseType->setEncryptionKey($this->encryptionKey());
+        $responseType->setAccessToken($pair['accessToken']);
+        if ($pair['refreshToken'] !== null) {
+            $responseType->setRefreshToken($pair['refreshToken']);
+        }
+        $httpResponse = $responseType->generateHttpResponse(new \Nyholm\Psr7\Response());
+
+        return (array) json_decode((string) $httpResponse->getBody(), true);
     }
 
     /**
