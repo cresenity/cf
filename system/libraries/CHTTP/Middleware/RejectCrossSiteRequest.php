@@ -67,7 +67,7 @@ class CHTTP_Middleware_RejectCrossSiteRequest {
         if (in_array(strtoupper($request->method()), $this->safeMethods, true)) {
             return false;
         }
-        if ($this->sessionCookieOnly() && !$request->cookies->has((string) CF::config('session.name', 'cfsession'))) {
+        if ($this->sessionCookieOnly() && !$request->cookies->has((string) carr::get(CSession::manager()->getSessionConfig(), 'name', 'cfsession'))) {
             return false;
         }
         foreach ($this->except() as $pattern) {

@@ -77,9 +77,10 @@ class CSession_Manager {
      */
     protected function buildSession($handler) {
         // Isi sesi driver cookie datang dari klien, jadi wajib terenkripsi.
-        $encrypt = $this->config->get('encryption') || $handler instanceof CSession_Handler_CookieSessionHandler;
+        $config = $this->getSessionConfig();
+        $encrypt = !empty($config['encryption']) || $handler instanceof CSession_Handler_CookieSessionHandler;
 
-        return $encrypt ? $this->buildEncryptedSession($handler) : new CSession_Store($this->config->get('name'), $handler);
+        return $encrypt ? $this->buildEncryptedSession($handler) : new CSession_Store($config['name'], $handler);
     }
 
     /**
@@ -91,7 +92,7 @@ class CSession_Manager {
      */
     protected function buildEncryptedSession($handler) {
         return new CSession_StoreEncrypted(
-            $this->config->get('name'),
+            $this->getSessionConfig()['name'],
             $handler,
             c::crypt()
         );
@@ -139,7 +140,22 @@ class CSession_Manager {
      * @return array
      */
     public function getSessionConfig() {
-        return $this->config->all();
+        return CSession_Config::normalize($this->config->all());
+    }
+
+    /**
+     * Register a custom session driver; the callback receives the session config and returns a SessionHandlerInterface.
+     *
+     * @param string   $driver
+     * @param \Closure $callback
+     *
+     * @return $this
+     */
+    public function extend($driver, Closure $callback) {
+        CSession_Factory::instance()->extend($driver, $callback);
+        unset($this->drivers[$driver]);
+
+        return $this;
     }
 
     /**

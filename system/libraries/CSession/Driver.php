@@ -4,6 +4,8 @@ defined('SYSPATH') or die('No direct access allowed.');
 
 /**
  * CSession driver interface.
+ *
+ * @deprecated 1.9 unused; session handlers implement SessionHandlerInterface
  */
 interface CSession_Driver extends SessionHandlerInterface {
     /**
