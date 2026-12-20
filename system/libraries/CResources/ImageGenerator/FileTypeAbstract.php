@@ -5,13 +5,22 @@ abstract class CResources_ImageGenerator_FileTypeAbstract implements CResources_
         if (!$this->requirementsAreInstalled()) {
             return false;
         }
-        if ($this->supportedExtensions()->contains(strtolower($resource->extension))) {
-            return true;
-        }
-        if ($this->supportedMimetypes()->contains(strtolower($resource->mime_type))) {
-            return true;
+        $validExtension = $this->canHandleExtension(strtolower((string) $resource->extension));
+        $validMimeType = $this->canHandleMime(strtolower((string) $resource->mime_type));
+
+        if ($this->shouldMatchBothExtensionsAndMimeTypes()) {
+            return $validExtension && $validMimeType;
         }
 
+        return $validExtension || $validMimeType;
+    }
+
+    /**
+     * Whether a file must match both a supported extension and a supported mime type.
+     *
+     * @return bool
+     */
+    public function shouldMatchBothExtensionsAndMimeTypes() {
         return false;
     }
 
