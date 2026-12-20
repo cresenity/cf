@@ -17,7 +17,9 @@ class CHTTP_Middleware_Hsts {
         $response = $next($request);
 
         $maxAge = (int) CF::config('app.security.hsts_max_age', 86400);
-        $response->headers->set('Strict-Transport-Security', 'max-age=' . $maxAge, false);
+        if (!$response->headers->has('Strict-Transport-Security')) {
+            $response->headers->set('Strict-Transport-Security', 'max-age=' . $maxAge);
+        }
 
         return $response;
     }

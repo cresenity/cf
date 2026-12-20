@@ -17,8 +17,11 @@ class CHTTP_Middleware_SecurityHeaders {
     public function handle($request, Closure $next) {
         $response = $next($request);
 
-        $response->headers->set('X-Content-Type-Options', 'nosniff', false);
-        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin', false);
+        foreach (['X-Content-Type-Options' => 'nosniff', 'Referrer-Policy' => 'strict-origin-when-cross-origin'] as $name => $value) {
+            if (!$response->headers->has($name)) {
+                $response->headers->set($name, $value);
+            }
+        }
 
         return $response;
     }
