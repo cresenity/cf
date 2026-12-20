@@ -162,6 +162,8 @@ class CTemporary {
         }
         $disk = static::disk();
         if (!$disk->exists($perApp) && $disk->exists($legacy)) {
+            static::reportLegacyHit($folder, $legacy);
+
             return $legacy;
         }
 
@@ -214,10 +216,35 @@ class CTemporary {
         $perApp = $root . static::buildPath(static::appFolder($folder ?: 'common'), $filename);
         $legacy = $root . static::buildPath($folder ?: 'common', $filename);
         if ($legacy !== $perApp && !file_exists($perApp) && file_exists($legacy)) {
+            static::reportLegacyHit($folder ?: 'common', $legacy);
+
             return $legacy;
         }
 
         return $perApp;
+    }
+
+    /**
+     * Temporary diagnostic [CF-23047]: logs a read served from the shared pre-per-app location, once per app and folder per day.
+     *
+     * @param string $folder
+     * @param string $path
+     *
+     * @return void
+     */
+    protected static function reportLegacyHit($folder, $path) {
+        try {
+            if (!c::cache()->add('cf:temp-legacy:' . sha1(CF::appCode() . '|' . $folder), 1, 86400)) {
+                return;
+            }
+            CLogger::channel()->warning('[CF-23047] temp legacy fallback ' . json_encode([
+                'app' => CF::appCode(),
+                'folder' => $folder,
+                'path' => $path,
+            ]));
+        } catch (Throwable $e) {
+            // diagnostic must never break the read
+        }
     }
 
     /**
