@@ -49,12 +49,6 @@ class CConsole_Command_App_AppInitCommand extends CConsole_Command {
                 '--no-interaction' => carr::get($allOptions, 'no-interaction'),
             ]);
         }
-        if (CConsole::domain() != $domain) {
-            $this->call('domain:switch', [
-                'domain' => $domain,
-                '--no-interaction' => carr::get($allOptions, 'no-interaction'),
-            ]);
-        }
         $this->refreshConfig();
 
         $title = carr::get($allOptions, 'title');

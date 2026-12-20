@@ -34,7 +34,7 @@ class CConsole {
         $domain = CConsole::domain();
         if (strlen($domain) == 0) {
             $console->error('Domain is not set');
-            $console->error('Please set your domain using domain:switch command');
+            $console->error('Run phpcf from an app directory or pass --domain=<domain>');
             exit(static::FAILURE_EXIT);
         }
         if (!CF::domainExists($domain)) {
