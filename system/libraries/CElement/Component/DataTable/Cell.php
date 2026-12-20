@@ -76,6 +76,13 @@ class CElement_Component_DataTable_Cell {
         if ($html instanceof CCollection) {
             $html = $html->toArray();
         }
+        // escape the raw value before transforms, whose output is trusted markup
+        if ($this->column->callback == null && strlen($this->column->getFormat()) == 0
+            && $this->table->isEscapeRawValue() && (is_string($html) || is_numeric($html))
+        ) {
+            $html = c::e((string) $html);
+        }
+
         //do transform
         $html = $this->column->applyTransform($html, $this->row);
 
@@ -88,12 +95,6 @@ class CElement_Component_DataTable_Cell {
                 }
                 $html = $tempValue;
             }
-        }
-
-        if ($this->column->callback == null && strlen($this->column->getFormat()) == 0
-            && $this->table->isEscapeRawValue() && (is_string($html) || is_numeric($html))
-        ) {
-            $html = c::e((string) $html);
         }
 
         //if have callback
