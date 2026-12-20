@@ -473,7 +473,7 @@ class CElement_Component_Action extends CElement_Component {
 
             //link
             if ($this->style == 'btn-dropdown') {
-                $html->appendln('<a id="' . $this->id . '" href="' . $link . '"' . $linkTarget . ' class=" ' . $add_class . '' . $classes . '" ' . $disabled . $add_attr . $addition_attribute . $custom_css . '>');
+                $html->appendln('<a id="' . $this->id . '" href="' . htmlspecialchars((string) $link, ENT_QUOTES, 'UTF-8', false) . '"' . $linkTarget . ' class=" ' . $add_class . '' . $classes . '" ' . $disabled . $add_attr . $addition_attribute . $custom_css . '>');
             } elseif ($this->style == 'btn-group-toggle-radio') {
                 $checkedAttr = '';
                 if ($this->isActive) {
@@ -483,7 +483,7 @@ class CElement_Component_Action extends CElement_Component {
                     <input type="radio" name="' . $this->id . '" id="' . $this->id . '" autocomplete="off" ' . $checkedAttr . '>
                ');
             } else {
-                $html->appendln('<a id="' . $this->id . '" href="' . $link . '"' . $linkTarget . ' class="btn ' . $add_class . '' . $classes . '" ' . $disabled . $add_attr . $addition_attribute . $custom_css . '>');
+                $html->appendln('<a id="' . $this->id . '" href="' . htmlspecialchars((string) $link, ENT_QUOTES, 'UTF-8', false) . '"' . $linkTarget . ' class="btn ' . $add_class . '' . $classes . '" ' . $disabled . $add_attr . $addition_attribute . $custom_css . '>');
             }
             //ico
             $html->append($this->getIconHtml());

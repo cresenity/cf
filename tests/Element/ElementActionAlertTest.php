@@ -42,12 +42,20 @@ class ElementActionAlertTest extends TestCase {
         $this->assertStringContainsString('data-confirm-message="Yakin &quot;hapus&quot;? &lt;i&gt;"', $html);
     }
 
-    public function testActionHrefIsCurrentlyNotEscaped() {
-        // Perilaku saat ini (dikunci dan dilaporkan): href dicetak mentah, tanda kutip memutus atribut.
+    public function testActionHrefIsEscaped() {
         $action = new CElement_Component_Action('act_href');
         $action->setLabel('Buka')->setLink('/x?a=1&b="2"');
+        $html = $action->html();
 
-        $this->assertStringContainsString('href="/x?a=1&b="2""', $action->html());
+        $this->assertStringContainsString('href="/x?a=1&amp;b=&quot;2&quot;"', $html);
+        $this->assertSame('/x?a=1&b="2"', $this->xpath($html)->query('//a[@id="act_href"]')->item(0)->getAttribute('href'));
+    }
+
+    public function testActionHrefDoesNotDoubleEscape() {
+        $action = new CElement_Component_Action('act_href_amp');
+        $action->setLabel('Buka')->setLink('/x?a=1&amp;b=2');
+
+        $this->assertStringContainsString('href="/x?a=1&amp;b=2"', $action->html());
     }
 
     public function testActionLabelIsRawHtml() {

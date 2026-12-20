@@ -131,6 +131,22 @@ class CElement_FormInput_Select extends CElement_FormInput {
     }
 
     /**
+     * Escapes an option value or label; labels stay raw when option HTML is enabled.
+     *
+     * @param mixed $value
+     * @param bool  $isLabel
+     *
+     * @return string
+     */
+    protected function escapeOption($value, $isLabel = true) {
+        if (($isLabel && $this->isOptionHtml) || !is_scalar($value)) {
+            return $value;
+        }
+
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8', false);
+    }
+
+    /**
      * Set whether option labels/data-content should be treated as HTML.
      *
      * @param bool $bool
@@ -248,7 +264,7 @@ class CElement_FormInput_Select extends CElement_FormInput {
                             $selected = ' selected="selected"';
                         }
                     }
-                    $html->appendln('<option data-content="' . c::e($v) . '" value="' . $k . '"' . $selected . '>' . $v . '</option>')->br();
+                    $html->appendln('<option data-content="' . c::e($v) . '" value="' . $this->escapeOption($k, false) . '"' . $selected . '>' . $this->escapeOption($v) . '</option>')->br();
                 }
                 if (strlen($g) > 0) {
                     $html->appendln('</optgroup>')->br();
@@ -278,10 +294,10 @@ class CElement_FormInput_Select extends CElement_FormInput {
                 }
                 if ($this->readonly) {
                     if ($k == $this->value) {
-                        $html->appendln('<option data-content="' . c::e($v) . '" value="' . $k . '" ' . $selected . $addition_attribute . '>' . $value . '</option>')->br();
+                        $html->appendln('<option data-content="' . c::e($v) . '" value="' . $this->escapeOption($k, false) . '" ' . $selected . $addition_attribute . '>' . $this->escapeOption($value) . '</option>')->br();
                     }
                 } else {
-                    $html->appendln('<option data-content="' . c::e($v) . '" value="' . $k . '" ' . $selected . $addition_attribute . '>' . $value . '</option>')->br();
+                    $html->appendln('<option data-content="' . c::e($v) . '" value="' . $this->escapeOption($k, false) . '" ' . $selected . $addition_attribute . '>' . $this->escapeOption($value) . '</option>')->br();
                 }
             }
         }

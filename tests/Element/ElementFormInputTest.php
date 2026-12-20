@@ -103,14 +103,24 @@ class ElementFormInputTest extends TestCase {
         $this->assertSame('Dua', trim($options->item(1)->textContent));
     }
 
-    public function testSelectOptionLabelIsCurrentlyNotEscaped() {
-        // Perilaku saat ini (dikunci dan dilaporkan): teks <option> dicetak mentah, data-content di-escape.
-        $control = new CElement_FormInput_Select('f_sel_raw');
-        $control->setList(['b' => 'Du<a']);
+    public function testSelectOptionLabelAndValueAreEscaped() {
+        $control = new CElement_FormInput_Select('f_sel_escape');
+        $control->setList(['a"b' => 'Du<a</select><script>x</script>', 'c' => 'Tom &amp; Jerry']);
         $html = $control->html();
 
-        $this->assertStringContainsString('data-content="Du&lt;a"', $html);
-        $this->assertStringContainsString('>Du<a</option>', $html);
+        $this->assertStringNotContainsString('<script>', $html);
+        $this->assertStringContainsString('value="a&quot;b"', $html);
+        $this->assertStringContainsString('>Du&lt;a&lt;/select&gt;&lt;script&gt;x&lt;/script&gt;</option>', $html);
+        $this->assertStringContainsString('>Tom &amp; Jerry</option>', $html, 'entitas yang sudah ada tidak di-escape ganda');
+        $this->assertSame(1, substr_count($html, '</select>'));
+    }
+
+    public function testSelectOptionLabelStaysRawInHtmlMode() {
+        $control = new CElement_FormInput_Select('f_sel_html');
+        $control->setIsOptionHtml(true);
+        $control->setList(['a' => '<b>Satu</b>']);
+
+        $this->assertStringContainsString('><b>Satu</b></option>', $control->html());
     }
 
     public function testCheckboxCheckedAndLabel() {
