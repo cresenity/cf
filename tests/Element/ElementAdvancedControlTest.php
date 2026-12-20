@@ -72,15 +72,19 @@ class ElementAdvancedControlTest extends TestCase {
         $control->setValue('10:30');
 
         $this->assertSame('10:30', $this->xpath($control->html())->query('//input[@id="time_ctl"]')->item(0)->getAttribute('value'));
-        $this->assertStringContainsString("defaultTime: '10:30'", $control->js());
+        $this->assertStringContainsString('defaultTime: "10:30"', $control->js());
     }
 
-    public function testTimeValueIsCurrentlyNotEscaped() {
-        // Perilaku saat ini (dikunci dan dilaporkan): nilai dicetak mentah ke atribut dan ke JS.
-        $control = new CElement_FormInput_Time('time_raw');
-        $control->setValue("10'30");
+    public function testTimeValueIsEscaped() {
+        $control = new CElement_FormInput_Time('time_escape');
+        $control->setValue("10'30\"</script>");
 
-        $this->assertStringContainsString("defaultTime: '10'30'", $control->js());
+        $this->assertStringContainsString('value="10&#039;30&quot;&lt;/script&gt;"', $control->html());
+        $this->assertStringContainsString('defaultTime: "10\u002730\u0022\u003C\/script\u003E"', $control->js());
+    }
+
+    public function testTimeWithoutValueKeepsDefaultFalse() {
+        $this->assertStringContainsString("defaultTime: 'false'", (new CElement_FormInput_Time('time_empty'))->js());
     }
 
     public function testCheckboxListRendersOneCheckboxPerItem() {
@@ -93,13 +97,26 @@ class ElementAdvancedControlTest extends TestCase {
         $this->assertStringContainsString('Jeruk', $xp->query('//div[@id="cb_list"]')->item(0)->textContent);
     }
 
-    public function testCheckboxListCurrentlyIgnoresValue() {
-        // Perilaku saat ini (dikunci dan dilaporkan): setValue() tidak mencentang item mana pun.
+    public function testCheckboxListChecksGivenKeys() {
         $control = new CElement_FormInput_CheckboxList('cb_list_value');
-        $control->setList(['a' => 'Apel', 'b' => 'Jeruk']);
-        $control->setValue(['b']);
+        $control->setList(['a' => 'Apel', 'b' => 'Jeruk', 3 => 'Mangga']);
+        $control->setValue(['b', '3']);
+        $xp = $this->xpath($control->html());
 
-        $this->assertSame(0, $this->xpath($control->html())->query('//input[@checked]')->length);
+        $this->assertSame(0, $xp->query('//input[@name="cb_list_value[a]"][@checked]')->length);
+        $this->assertSame(1, $xp->query('//input[@name="cb_list_value[b]"][@checked]')->length);
+        $this->assertSame(1, $xp->query('//input[@name="cb_list_value[3]"][@checked]')->length);
+    }
+
+    public function testCheckboxListAcceptsSingleKeyAndNoValue() {
+        $single = new CElement_FormInput_CheckboxList('cb_list_single');
+        $single->setList(['a' => 'Apel', 'b' => 'Jeruk']);
+        $single->setValue('a');
+        $none = new CElement_FormInput_CheckboxList('cb_list_none');
+        $none->setList(['a' => 'Apel']);
+
+        $this->assertSame(1, $this->xpath($single->html())->query('//input[@name="cb_list_single[a]"][@checked]')->length);
+        $this->assertSame(0, $this->xpath($none->html())->query('//input[@checked]')->length);
     }
 
     public function testFileAjaxConfigCarriesAcceptAndAjaxUrl() {
