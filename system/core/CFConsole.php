@@ -45,6 +45,8 @@ class CFConsole {
         CConsole_Command_Cron_ScheduleWorkCommand::class,
         CConsole_Command_Cron_ScheduleTestCommand::class,
         CConsole_Command_Queue_ClearCommand::class,
+        CConsole_Command_Queue_PauseCommand::class,
+        CConsole_Command_Queue_ResumeCommand::class,
         CConsole_Command_Queue_MonitorCommand::class,
         CConsole_Command_Queue_ListFailedCommand::class,
         CConsole_Command_Queue_PruneBatchesCommand::class,

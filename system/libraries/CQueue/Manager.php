@@ -282,6 +282,16 @@ class CQueue_Manager implements CQueue_FactoryInterface, CQueue_Contract_Monitor
     }
 
     /**
+     * Stop workers from checking the cache for restart and pause signals on every poll.
+     *
+     * @return void
+     */
+    public static function withoutInterruptionPolling() {
+        CQueue_Worker::$restartable = false;
+        CQueue_Worker::$pausable = false;
+    }
+
+    /**
      * Pause a queue by its connection and name.
      *
      * @param string $connection

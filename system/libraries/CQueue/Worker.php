@@ -96,6 +96,20 @@ class CQueue_Worker {
     public static $pausable = true;
 
     /**
+     * Callback replacing how the worker process is killed.
+     *
+     * @var null|callable
+     */
+    protected static $killCallback;
+
+    /**
+     * Queues seen paused on the previous poll, keyed by connection.
+     *
+     * @var array
+     */
+    protected $lastPausedQueues = [];
+
+    /**
      * The name of the worker.
      *
      * @var string
@@ -477,7 +491,9 @@ class CQueue_Worker {
                 return $job;
             }
             $queueList = explode(',', $queue);
-            $pausedList = array_flip($this->getPausedQueues($connectionName, $queueList));
+            $pausedQueues = $this->getPausedQueues($connectionName, $queueList);
+            $this->raisePausedQueueEvents($connectionName, $pausedQueues);
+            $pausedList = array_flip($pausedQueues);
             foreach ($queueList as $queue) {
                 if (isset($pausedList[$queue])) {
                     continue;
@@ -499,6 +515,27 @@ class CQueue_Worker {
             }
             $this->stopWorkerIfLostConnection($e);
             $this->sleep(1);
+        }
+    }
+
+    /**
+     * Raise an event for each queue that became paused or resumed since the previous poll.
+     *
+     * @param null|string $connectionName
+     * @param array       $pausedQueues
+     *
+     * @return void
+     */
+    protected function raisePausedQueueEvents($connectionName, array $pausedQueues) {
+        $key = (string) $connectionName;
+        $previous = isset($this->lastPausedQueues[$key]) ? $this->lastPausedQueues[$key] : [];
+        $this->lastPausedQueues[$key] = $pausedQueues;
+
+        foreach (array_diff($pausedQueues, $previous) as $queue) {
+            $this->events->dispatch(new CQueue_Event_WorkerQueuePaused($connectionName, $queue));
+        }
+        foreach (array_diff($previous, $pausedQueues) as $queue) {
+            $this->events->dispatch(new CQueue_Event_WorkerQueueResumed($connectionName, $queue));
         }
     }
 
@@ -1059,10 +1096,26 @@ class CQueue_Worker {
      */
     public function kill($status = 0, $options = null, $reason = null) {
         $this->events->dispatch($this->stoppingEvent($status, $options, $reason));
+        if (static::$killCallback) {
+            call_user_func(static::$killCallback, $status, $options, $reason);
+
+            return;
+        }
         if (extension_loaded('posix')) {
             posix_kill(getmypid(), SIGKILL);
         }
         exit($status);
+    }
+
+    /**
+     * Replace how the worker process is killed; null restores the default.
+     *
+     * @param null|callable $callback receives ($status, $options, $reason)
+     *
+     * @return void
+     */
+    public static function killUsing($callback) {
+        static::$killCallback = $callback;
     }
 
     /**
