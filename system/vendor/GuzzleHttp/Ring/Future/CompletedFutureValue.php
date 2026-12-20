@@ -19,7 +19,7 @@ class CompletedFutureValue implements FutureInterface {
      * @param \Exception $e      Error. Pass a GuzzleHttp\Ring\Exception\CancelledFutureAccessException
      *                           to mark the future as cancelled.
      */
-    public function __construct($result, \Exception $e = null) {
+    public function __construct($result, ?\Exception $e = null) {
         $this->result = $result;
         $this->error = $e;
     }
@@ -44,7 +44,7 @@ class CompletedFutureValue implements FutureInterface {
         return $this->cachedPromise;
     }
 
-    public function then(callable $onFulfilled = null, callable $onRejected = null, callable $onProgress = null) {
+    public function then(?callable $onFulfilled = null, ?callable $onRejected = null, ?callable $onProgress = null) {
         return $this->promise()->then($onFulfilled, $onRejected, $onProgress);
     }
 
@@ -52,7 +52,7 @@ class CompletedFutureValue implements FutureInterface {
         return $this->promise()->always($onFulfilledOrRejected);
     }
 
-    public function done(callable $onFulfilled = null, callable $onRejected = null) {
+    public function done(?callable $onFulfilled = null, ?callable $onRejected = null) {
         return $this->promise()->done($onFulfilled, $onRejected);
     }
 

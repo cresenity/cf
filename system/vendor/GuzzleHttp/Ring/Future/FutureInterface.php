@@ -41,7 +41,7 @@ interface FutureInterface extends PromiseInterface, PromisorInterface {
 
     public function always(callable $onFulfilledOrRejected);
 
-    public function done(callable $onFulfilled = null, callable $onRejected = null);
+    public function done(?callable $onFulfilled = null, ?callable $onRejected = null);
 
     public function otherwise(callable $onRejected);
 }

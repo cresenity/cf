@@ -38,7 +38,7 @@ trait BaseFutureTrait {
      *                                  future from completing.
      */
     public function __construct(
-    PromiseInterface $promise, callable $wait = null, callable $cancel = null
+    PromiseInterface $promise, ?callable $wait = null, ?callable $cancel = null
     ) {
         $this->wrappedPromise = $promise;
         $this->waitfn = $wait;
@@ -68,7 +68,7 @@ trait BaseFutureTrait {
     }
 
     public function then(
-    callable $onFulfilled = null, callable $onRejected = null, callable $onProgress = null
+    ?callable $onFulfilled = null, ?callable $onRejected = null, ?callable $onProgress = null
     ) {
         return $this->wrappedPromise->then($onFulfilled, $onRejected, $onProgress);
     }
@@ -89,7 +89,7 @@ trait BaseFutureTrait {
         return $this->wrappedPromise->always($onFulfilledOrRejected);
     }
 
-    public function done(callable $onFulfilled = null, callable $onRejected = null) {
+    public function done(?callable $onFulfilled = null, ?callable $onRejected = null) {
         return $this->wrappedPromise->done($onFulfilled, $onRejected);
     }
 
