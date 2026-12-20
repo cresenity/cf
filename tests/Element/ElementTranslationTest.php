@@ -1,0 +1,93 @@
+<?php
+
+use PHPUnit\Framework\TestCase;
+
+class ElementTranslationTest extends TestCase {
+    protected function setUp(): void {
+        parent::setUp();
+        $translator = CTranslation::translator();
+        // Kunci kedua memetakan hasil terjemahan pertama, jadi terjemahan ganda terlihat sebagai 'ElemDouble'.
+        $translator->addLines(['*.ElemSource' => 'ElemOnce', '*.ElemOnce' => 'ElemDouble'], $translator->getLocale());
+    }
+
+    /**
+     * @param string $html
+     *
+     * @return void
+     */
+    protected function assertTranslatedOnce($html) {
+        $this->assertStringContainsString('ElemOnce', $html);
+        $this->assertStringNotContainsString('ElemDouble', $html);
+    }
+
+    public function testWidgetTitleIsTranslatedOnce() {
+        $widget = new CElement_Component_Widget('tr_widget');
+        $widget->setTitle('ElemSource');
+
+        $this->assertTranslatedOnce($widget->html());
+    }
+
+    public function testWidgetTitleWithoutLangStaysRaw() {
+        $widget = new CElement_Component_Widget('tr_widget_raw');
+        $widget->setTitle('ElemSource', false);
+
+        $this->assertStringContainsString('ElemSource', $widget->html());
+        $this->assertStringNotContainsString('ElemOnce', $widget->html());
+    }
+
+    public function testFieldLabelIsTranslatedOnce() {
+        $field = new CElement_Component_Form_Field('tr_field');
+        $field->setLabel('ElemSource');
+
+        $this->assertTranslatedOnce($field->html());
+    }
+
+    public function testActionLabelIsTranslatedOnce() {
+        $action = new CElement_Component_Action('tr_action');
+        $action->setLabel('ElemSource');
+
+        $this->assertTranslatedOnce($action->html());
+    }
+
+    public function testTableColumnLabelIsTranslatedOnce() {
+        $table = (new CElement_Element_Div('tr_table_root'))->addTable('tr_table');
+        $table->setDataFromArray([]);
+        $table->addColumn('a')->setLabel('ElemSource');
+
+        $this->assertTranslatedOnce($table->html());
+    }
+
+    public function testTabLabelIsCurrentlyRenderedUntranslated() {
+        // Perilaku saat ini (dikunci dan dilaporkan): view TabList memakai getLabel() (label mentah),
+        // bukan getTranslationLabel(), jadi label tab tidak pernah diterjemahkan saat render.
+        $tabs = (new CElement_Element_Div('tr_tab_root'))->addTabList('tr_tabs');
+        $tab = $tabs->addTab()->setLabel('ElemSource');
+        $html = $tabs->html();
+
+        $this->assertSame('ElemSource', $tab->getLabel());
+        $this->assertSame('ElemOnce', $tab->getTranslationLabel());
+        $this->assertStringContainsString('ElemSource', $html);
+        $this->assertStringNotContainsString('ElemOnce', $html);
+    }
+
+    public function testBreadcrumbIsTranslatedOnce() {
+        $app = c::app();
+        $app->addBreadcrumb('ElemSource', '/tr/breadcrumb');
+
+        $breadcrumb = $app->getBreadcrumb();
+        $this->assertSame('/tr/breadcrumb', carr::get($breadcrumb, 'ElemOnce'));
+        $this->assertArrayNotHasKey('ElemDouble', $breadcrumb);
+    }
+
+    public function testSelectSearchFromCollectionRendersSelect() {
+        $control = new CElement_FormInput_SelectSearch('tr_select_search');
+        $control->setDataFromCollection(c::collect([['id' => 1, 'name' => 'Satu']]))
+            ->setKeyField('id')->setSearchField('name')->setFormat('{name}');
+        $html = $control->html();
+
+        $this->assertStringContainsString('<select', $html);
+        $this->assertStringContainsString('name="tr_select_search"', $html);
+        // Perilaku saat ini (dikunci dan dilaporkan): tanda kutip nyasar di akhir tag <select>.
+        $this->assertMatchesRegularExpression('/<select[^>]*id="tr_select_search"[^>]*"\s*>/', $html);
+    }
+}
