@@ -199,11 +199,8 @@ class BuilderMjmlComponentsTest extends TestCase {
         $this->assertSame('auto', CEmail_Builder_Helper::makeLowerBreakpoint('auto'));
     }
 
-    /**
-     * Perilaku saat ini (belum diperbaiki): negasi kehilangan "]" setelah "!mso"; upstream "<!--[if !mso]><!-->".
-     */
-    public function testMsoConditionalTagNegationCurrentBehavior() {
-        $this->assertSame('<!--[if !mso><!-->x<!--<![endif]-->', CEmail_Builder_Helper::msoConditionalTag('x', true));
+    public function testMsoConditionalTag() {
+        $this->assertSame('<!--[if !mso]><!-->x<!--<![endif]-->', CEmail_Builder_Helper::msoConditionalTag('x', true));
         $this->assertSame('<!--[if mso]>x<![endif]-->', CEmail_Builder_Helper::msoConditionalTag('x'));
     }
 }
