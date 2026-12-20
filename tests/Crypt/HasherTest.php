@@ -3,6 +3,27 @@
 use PHPUnit\Framework\TestCase;
 
 class HasherTest extends TestCase {
+    public function testMd5BcryptHasherMigratesLegacyHash() {
+        $hasher = new CCrypt_Hasher_Md5BcryptHasher();
+        $legacy = md5('password');
+        $this->assertTrue($hasher->check('password', $legacy));
+        $this->assertTrue($hasher->check('password', strtoupper($legacy)));
+        $this->assertFalse($hasher->check('wrong', $legacy));
+        $this->assertFalse($hasher->check('password', ''));
+        $this->assertTrue($hasher->needsRehash($legacy));
+
+        $value = $hasher->make('password');
+        $this->assertSame('bcrypt', password_get_info($value)['algoName']);
+        $this->assertTrue($hasher->check('password', $value));
+        $this->assertFalse($hasher->check('wrong', $value));
+        $this->assertFalse($hasher->needsRehash($value));
+    }
+
+    public function testMd5BcryptDriverIsResolvedByName() {
+        $hasher = (new CCrypt_HashManager('md5-bcrypt'))->driver();
+        $this->assertInstanceOf(CCrypt_Hasher_Md5BcryptHasher::class, $hasher);
+    }
+
     public function testBasicBcryptHashing() {
         $hasher = new CCrypt_Hasher_BcryptHasher();
         $value = $hasher->make('password');

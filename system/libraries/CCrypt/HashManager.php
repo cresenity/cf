@@ -81,6 +81,15 @@ class CCrypt_HashManager extends CBase_ManagerAbstract implements CCrypt_HasherI
     }
 
     /**
+     * Create a hasher that verifies legacy MD5 hashes and writes Bcrypt.
+     *
+     * @return CCrypt_Hasher_Md5BcryptHasher
+     */
+    public function createMd5BcryptDriver() {
+        return new CCrypt_Hasher_Md5BcryptHasher($this->config->get('bcrypt', []));
+    }
+
+    /**
      * Get information about the given hashed value.
      *
      * @param string $hashedValue

@@ -13,6 +13,11 @@ class CStorage_Adapter_AwsS3V3Adapter extends CStorage_Adapter {
     protected $client;
 
     /**
+     * @var null|string
+     */
+    protected $objectUrlBase;
+
+    /**
      * Create a new AwsS3V3FilesystemAdapter instance.
      *
      * @param \League\Flysystem\FilesystemOperator     $driver
@@ -45,10 +50,25 @@ class CStorage_Adapter_AwsS3V3Adapter extends CStorage_Adapter {
             return $this->concatPathToUrl($this->config['url'], $this->prefixer->prefixPath($path));
         }
 
-        return $this->client->getObjectUrl(
-            $this->config['bucket'],
-            $this->prefixer->prefixPath($path)
-        );
+        $key = $this->prefixer->prefixPath($path);
+        if ((string) $key === '') {
+            return $this->client->getObjectUrl($this->config['bucket'], $key);
+        }
+
+        return $this->objectUrlBase() . str_replace('%2F', '/', rawurlencode($key));
+    }
+
+    /**
+     * Object URL without the key, resolved once by the client; getObjectUrl() is too slow to call per file.
+     *
+     * @return string
+     */
+    protected function objectUrlBase() {
+        if ($this->objectUrlBase === null) {
+            $this->objectUrlBase = substr($this->client->getObjectUrl($this->config['bucket'], 'p'), 0, -1);
+        }
+
+        return $this->objectUrlBase;
     }
 
     /**
