@@ -728,10 +728,6 @@ final class CF {
         if (defined('CFCLI_APPCODE')) {
             return constant('CFCLI_APPCODE') . '.test';
         }
-        if (file_exists(static::CFCLI_CURRENT_DOMAIN_FILE)) {
-            $domain = trim(file_get_contents(static::CFCLI_CURRENT_DOMAIN_FILE));
-        }
-
         return $domain;
     }
 

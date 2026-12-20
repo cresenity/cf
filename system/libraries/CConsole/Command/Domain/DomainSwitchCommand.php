@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Description of DomainSwitchCommand
+ * @deprecated the CLI domain comes from --domain/CF_DOMAIN or the app directory
  */
 class CConsole_Command_Domain_DomainSwitchCommand extends CConsole_Command {
     /**
@@ -11,18 +11,12 @@ class CConsole_Command_Domain_DomainSwitchCommand extends CConsole_Command {
      */
     protected $signature = 'domain:switch {domain}';
 
+    /**
+     * @return int
+     */
     public function handle() {
-        $domain = $this->argument('domain');
-        if (CConsole::domain() == $domain) {
-            $this->info('You are already on domain:' . $domain);
-        } else {
-            if (!CF::domainExists($domain)) {
-                $this->error('Failed switch domain, ' . $domain . ' not exists');
-            } else {
-                $fileData = DOCROOT . 'data/current-domain';
-                CFile::put($fileData, $domain, true);
-                $this->info('Switched to ' . $domain);
-            }
-        }
+        $this->warn('domain:switch is deprecated and does nothing; pass --domain=<domain> (or env CF_DOMAIN) to phpcf instead.');
+
+        return static::SUCCESS;
     }
 }
