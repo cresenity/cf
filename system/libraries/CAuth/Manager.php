@@ -174,6 +174,8 @@ final class CAuth_Manager implements CAuth_Contract_AuthFactoryInterface {
             $guard->setRequest(CHTTP::request());
         }
 
+        $guard->setRehashOnLogin((bool) carr::get($config, 'rehash_on_login', false));
+
         return $guard;
     }
 

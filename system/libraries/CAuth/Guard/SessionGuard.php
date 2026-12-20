@@ -72,6 +72,13 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
     protected $timebox;
 
     /**
+     * Rehash the password after a successful attempt when the hasher asks for it.
+     *
+     * @var bool
+     */
+    protected $rehashOnLogin = false;
+
+    /**
      * Indicates if the logout method has been called.
      *
      * @var bool
@@ -363,6 +370,7 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
         // to validate the user against the given credentials, and if they are in
         // fact valid we'll log the users into the application and return true.
         if ($this->hasValidCredentials($user, $credentials)) {
+            $this->rehashPasswordIfRequired($user, $credentials);
             $this->login($user, $remember);
 
             return true;
@@ -394,6 +402,7 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
         // the user is retrieved and validated. If one of the callbacks returns falsy we do
         // not login the user. Instead, we will fail the specific authentication attempt.
         if ($this->hasValidCredentials($user, $credentials) && $this->shouldLogin($callbacks, $user)) {
+            $this->rehashPasswordIfRequired($user, $credentials);
             $this->login($user, $remember);
 
             return true;
@@ -441,6 +450,44 @@ class CAuth_Guard_SessionGuard implements CAuth_Contract_StatefulGuardInterface,
 
             return $validated;
         }, 200 * 1000);
+    }
+
+    /**
+     * Rehash the stored password when enabled and the hasher reports it outdated; a failure never blocks the login.
+     *
+     * @param \CAuth_AuthenticatableInterface $user
+     * @param array                           $credentials
+     *
+     * @return void
+     */
+    protected function rehashPasswordIfRequired($user, array $credentials) {
+        if (!$this->rehashOnLogin || !$user instanceof CModel || !isset($credentials['password'])) {
+            return;
+        }
+
+        try {
+            $hasher = $this->provider->hasher();
+            if (!$hasher->needsRehash($user->getAuthPassword())) {
+                return;
+            }
+            $attribute = method_exists($user, 'getAuthPasswordName') ? $user->getAuthPasswordName() : 'password';
+            $user->forceFill([$attribute => $hasher->make($credentials['password'])])->save();
+        } catch (Throwable $e) {
+            c::report($e);
+        }
+    }
+
+    /**
+     * Enable or disable rehashing the password on a successful attempt.
+     *
+     * @param bool $rehashOnLogin
+     *
+     * @return $this
+     */
+    public function setRehashOnLogin($rehashOnLogin = true) {
+        $this->rehashOnLogin = (bool) $rehashOnLogin;
+
+        return $this;
     }
 
     /**
