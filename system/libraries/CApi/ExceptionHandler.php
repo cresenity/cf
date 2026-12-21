@@ -44,6 +44,13 @@ class CApi_ExceptionHandler implements CApi_Contract_ExceptionHandlerInterface, 
     protected $parentHandler;
 
     /**
+     * App-defined converter, run on every throwable before the generic response.
+     *
+     * @var callable|null
+     */
+    protected static $throwableCallback;
+
+    /**
      * Create a new exception handler instance.
      *
      * @param array $format
@@ -143,6 +150,18 @@ class CApi_ExceptionHandler implements CApi_Contract_ExceptionHandlerInterface, 
 
         if ($exception instanceof CApi_OAuth_Contract_OAuthExceptionInterface) {
             return $exception->render($request);
+        }
+
+        // Setelah konversi bawaan; report() tetap melihat throwable asli.
+        if (static::$throwableCallback) {
+            try {
+                $converted = call_user_func(static::$throwableCallback, $exception);
+                if ($converted instanceof Throwable) {
+                    $exception = $converted;
+                }
+            } catch (Throwable $callbackError) {
+                $this->report($callbackError);
+            }
         }
 
         foreach ($this->handlers as $hint => $handler) {
@@ -423,5 +442,16 @@ class CApi_ExceptionHandler implements CApi_Contract_ExceptionHandlerInterface, 
      */
     public function setDebug($debug) {
         $this->debug = $debug;
+    }
+
+    /**
+     * Register an app converter that may replace a throwable before the generic response.
+     *
+     * @param callable $callback fn(Throwable): ?Throwable
+     *
+     * @return void
+     */
+    public static function setThrowableCallback(callable $callback) {
+        static::$throwableCallback = $callback;
     }
 }
