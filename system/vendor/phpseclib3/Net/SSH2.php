@@ -2075,7 +2075,7 @@ class SSH2
             $this->send_binary_packet($packet);
 
             try {
-                $response = $this->get_binary_packet();
+                $response = $this->get_login_packet();
             } catch (InvalidPacketLengthException $e) {
                 // the first opportunity to encounter the "bad key size" error
                 if (!$this->bad_key_size_fix && $this->decryptName != null && self::bad_algorithm_candidate($this->decryptName)) {
@@ -2131,7 +2131,7 @@ class SSH2
 
             $this->send_binary_packet($packet);
 
-            $response = $this->get_binary_packet();
+            $response = $this->get_login_packet();
 
             [$type] = Strings::unpackSSH2('C', $response);
             switch ($type) {
@@ -2174,7 +2174,7 @@ class SSH2
 
         $this->send_binary_packet($packet, $logged);
 
-        $response = $this->get_binary_packet();
+        $response = $this->get_login_packet();
         if ($response === false) {
             return false;
         }
@@ -2241,7 +2241,7 @@ class SSH2
         if (strlen($this->last_interactive_response)) {
             $response = $this->last_interactive_response;
         } else {
-            $orig = $response = $this->get_binary_packet();
+            $orig = $response = $this->get_login_packet();
         }
 
         [$type] = Strings::unpackSSH2('C', $response);
@@ -2424,7 +2424,7 @@ class SSH2
         $packet = $part1 . chr(0) . $part2;
         $this->send_binary_packet($packet);
 
-        $response = $this->get_binary_packet();
+        $response = $this->get_login_packet();
 
         [$type] = Strings::unpackSSH2('C', $response);
         switch ($type) {
@@ -2460,7 +2460,7 @@ class SSH2
 
         $this->send_binary_packet($packet);
 
-        $response = $this->get_binary_packet();
+        $response = $this->get_login_packet();
 
         [$type] = Strings::unpackSSH2('C', $response);
         switch ($type) {
@@ -3191,6 +3191,22 @@ class SSH2
         if (!is_string($packet)) {
             $this->disconnect_helper(DisconnectReason::CONNECTION_LOST);
             throw new ConnectionClosedException($this->is_timeout ? 'Timeout during key exchange' : 'Connection closed during key exchange');
+        }
+
+        return $packet;
+    }
+
+    /**
+     * Reads a packet during authentication, failing on a timeout.
+     *
+     * @return string|bool
+     */
+    private function get_login_packet()
+    {
+        $packet = $this->get_binary_packet();
+        if ($packet === true) {
+            $this->disconnect_helper(DisconnectReason::CONNECTION_LOST);
+            throw new ConnectionClosedException('Timeout during authentication');
         }
 
         return $packet;
